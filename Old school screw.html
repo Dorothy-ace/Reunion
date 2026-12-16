@@ -1,0 +1,2289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Old School Crew</title>
+  <!-- Official Paystack Inline Popup SDK -->
+  <script src="https://js.paystack.co/v1/inline.js"></script>
+  <!-- Official PayPal Checkout SDK -->
+  <script src="https://www.paypal.com/sdk/js?client-id=sb&currency=USD"></script>
+  <style>
+    :root {
+      --bg-main: #f8fafc;
+      --card-bg: #ffffff;
+      --soft-blue: #3b82f6;
+      --soft-blue-light: #eff6ff;
+      --soft-pink: #ec4899;
+      --soft-pink-light: #fdf2f8;
+      --text-dark: #1e293b;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: var(--bg-main);
+      color: var(--text-dark);
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    header {
+      background: var(--card-bg);
+      padding: 0.85rem 4%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      z-index: 120;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+    }
+
+    .sidebar-toggle-btn {
+      background: var(--soft-blue-light);
+      color: var(--soft-blue);
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 0.42rem 0.7rem;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .sidebar-toggle-btn:hover {
+      background: #dbeafe;
+    }
+
+    .brand {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--soft-blue);
+    }
+
+    .brand span {
+      color: var(--soft-pink);
+    }
+
+    .user-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+
+    .role-badge {
+      background: var(--soft-pink-light);
+      color: var(--soft-pink);
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .net-badge {
+      padding: 0.22rem 0.65rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .net-online {
+      background: #dcfce7;
+      color: var(--success);
+    }
+
+    .net-offline {
+      background: #fef3c7;
+      color: var(--warning);
+    }
+
+    /* Auth Screen */
+    .auth-container {
+      width: calc(100% - 2rem);
+      max-width: 440px;
+      margin: 2rem auto;
+      background: var(--card-bg);
+      padding: 1.6rem;
+      border-radius: 16px;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+      background: var(--bg-main);
+      padding: 0.3rem;
+      border-radius: 10px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 0.6rem;
+      border: none;
+      background: transparent;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+
+    .tab-btn.active {
+      background: var(--card-bg);
+      color: var(--soft-blue);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    }
+
+    .password-wrap {
+      position: relative;
+      margin-bottom: 0.75rem;
+    }
+
+    .password-wrap input {
+      margin-bottom: 0;
+      padding-right: 2.6rem;
+    }
+
+    .eye-toggle-btn {
+      position: absolute;
+      right: 0.6rem;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      color: var(--text-muted);
+      padding: 0.2rem;
+      line-height: 1;
+    }
+
+    .eye-toggle-btn:hover {
+      color: var(--soft-blue);
+    }
+
+    .saved-accounts-box {
+      background: var(--soft-blue-light);
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 0.7rem 0.85rem;
+      margin-bottom: 1rem;
+    }
+
+    .saved-accounts-box p {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--soft-blue);
+      margin-bottom: 0.45rem;
+    }
+
+    .saved-account-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .saved-chip-btn {
+      background: var(--card-bg);
+      border: 1px solid #bfdbfe;
+      color: var(--text-dark);
+      border-radius: 20px;
+      padding: 0.3rem 0.7rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .saved-chip-btn:hover {
+      background: #dbeafe;
+      color: var(--soft-blue);
+    }
+
+    /* Collapsible Sidebar + Responsive Layout (Phone & Laptop) */
+    .app-layout {
+      max-width: 1240px;
+      margin: 1.25rem auto;
+      padding: 0 1rem;
+      display: grid;
+      grid-template-columns: 245px 1fr;
+      gap: 1.25rem;
+      transition: grid-template-columns 0.22s ease;
+    }
+
+    .app-layout.sidebar-collapsed {
+      grid-template-columns: 1fr;
+    }
+
+    .app-layout.sidebar-collapsed .sidebar {
+      display: none;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+    }
+
+    .sidebar {
+      background: var(--card-bg);
+      border-radius: 14px;
+      padding: 1rem;
+      border: 1px solid var(--border-color);
+      height: fit-content;
+    }
+
+    .sidebar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.65rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .sidebar-header span {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .sidebar-close-btn {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 0.2rem 0.55rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    .sidebar-close-btn:hover {
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+
+    @media (max-width: 860px) {
+      .app-layout {
+        grid-template-columns: 1fr;
+        padding: 0 0.75rem;
+        margin: 1rem auto;
+      }
+
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 265px;
+        max-width: 82vw;
+        z-index: 200;
+        border-radius: 0 16px 16px 0;
+        height: 100vh;
+        overflow-y: auto;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+      }
+
+      .app-layout.sidebar-collapsed .sidebar {
+        display: none;
+      }
+
+      .sidebar-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.4);
+        z-index: 190;
+      }
+
+      .app-layout:not(.sidebar-collapsed) .sidebar-backdrop {
+        display: block;
+      }
+    }
+
+    .nav-item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 0.75rem 0.9rem;
+      border: none;
+      background: transparent;
+      border-radius: 10px;
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      margin-bottom: 0.3rem;
+      transition: 0.2s;
+    }
+
+    .nav-item:hover, .nav-item.active {
+      background: var(--soft-blue-light);
+      color: var(--soft-blue);
+    }
+
+    .nav-item.exec-only {
+      color: var(--soft-pink);
+    }
+
+    .nav-item.exec-only.active {
+      background: var(--soft-pink-light);
+    }
+
+    /* Cards & Forms */
+    main {
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 14px;
+      padding: 1.25rem;
+      border: 1px solid var(--border-color);
+      margin-bottom: 1.25rem;
+    }
+
+    @media (max-width: 600px) {
+      .card {
+        padding: 1rem;
+      }
+    }
+
+    .card-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+
+    h2 {
+      font-size: 1.15rem;
+      color: var(--text-dark);
+    }
+
+    h3 {
+      font-size: 1rem;
+      margin-bottom: 0.5rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+      color: var(--text-dark);
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      margin-bottom: 0.75rem;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 0.92rem;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--soft-blue);
+    }
+
+    .btn {
+      background: var(--soft-blue);
+      color: white;
+      border: none;
+      padding: 0.65rem 1.05rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: 0.2s;
+    }
+
+    .btn:hover { background: #2563eb; }
+    .btn-pink { background: var(--soft-pink); }
+    .btn-pink:hover { background: #db2777; }
+    .btn-mpesa { background: #16a34a; color: white; padding: 0.68rem; }
+    .btn-mpesa:hover { background: #15803d; }
+    .btn-send { background: #0f766e; color: white; padding: 0.68rem; }
+    .btn-send:hover { background: #115e59; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-sm { padding: 0.32rem 0.7rem; font-size: 0.78rem; }
+    .btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-dark); }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .stat-box {
+      background: var(--soft-blue-light);
+      padding: 0.9rem;
+      border-radius: 12px;
+    }
+
+    .stat-box.pink {
+      background: var(--soft-pink-light);
+    }
+
+    .stat-box span {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .stat-box strong {
+      font-size: 1.2rem;
+      color: var(--text-dark);
+    }
+
+    /* Responsive Form Grids */
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 600px) {
+      .two-col-grid {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+    }
+
+    .offline-form-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr) auto;
+      gap: 0.6rem;
+      align-items: end;
+    }
+
+    @media (max-width: 900px) {
+      .offline-form-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .offline-form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* 3-Column Payment Grid */
+    .pay-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+    }
+
+    @media (max-width: 980px) {
+      .pay-grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .pay-option-box {
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1rem;
+      background: var(--bg-main);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Chat & Feed */
+    .chat-box {
+      height: 220px;
+      overflow-y: auto;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 0.9rem;
+      background: var(--bg-main);
+      margin-bottom: 0.9rem;
+    }
+
+    .msg {
+      background: var(--card-bg);
+      padding: 0.65rem 0.85rem;
+      border-radius: 10px;
+      margin-bottom: 0.55rem;
+      border: 1px solid var(--border-color);
+      word-break: break-word;
+    }
+
+    .msg-meta {
+      font-size: 0.75rem;
+      color: var(--soft-blue);
+      font-weight: 700;
+      margin-bottom: 0.2rem;
+    }
+
+    .paste-zone {
+      border: 1px dashed var(--soft-blue);
+      background: var(--soft-blue-light);
+      border-radius: 10px;
+      padding: 0.75rem;
+      margin-bottom: 0.75rem;
+      font-size: 0.84rem;
+    }
+
+    .progress-bar-wrap {
+      width: 100%;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 0.5rem 0 0.9rem;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--success);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.45rem;
+      font-size: 0.9rem;
+    }
+
+    .check-item input[type="checkbox"] {
+      width: auto;
+      margin-bottom: 0;
+    }
+
+    /* Responsive Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      min-width: 520px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.65rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    th {
+      background: var(--bg-main);
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .status-pill {
+      padding: 0.2rem 0.55rem;
+      border-radius: 12px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .status-approved { background: #dcfce7; color: var(--success); }
+    .status-pending { background: #fef3c7; color: var(--warning); }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-left">
+      <button type="button" class="sidebar-toggle-btn hidden" id="sidebar-toggle-btn" onclick="toggleSidebar()" aria-label="Toggle Menu">☰ Menu</button>
+      <div class="brand">Old School <span>Crew</span></div>
+    </div>
+    <div class="user-bar hidden" id="user-bar">
+      <span class="net-badge net-online" id="net-status">Online</span>
+      <span id="header-user-name" style="font-weight: 600; font-size: 0.9rem;"></span>
+      <span class="role-badge" id="header-user-role">Member</span>
+      <button class="btn btn-sm btn-outline" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <!-- AUTHENTICATION -->
+  <div class="auth-container" id="auth-section">
+    <h2 style="text-align: center; margin-bottom: 0.25rem;">Old School Crew</h2>
+    <p style="text-align: center; color: var(--text-muted); font-size: 0.88rem; margin-bottom: 1.3rem;">
+      Sign up or log in to your account.
+    </p>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-login" onclick="switchAuthTab('login')">Login</button>
+      <button class="tab-btn" id="tab-signup" onclick="switchAuthTab('signup')">Sign Up</button>
+    </div>
+
+    <div id="saved-accounts-box" class="saved-accounts-box hidden">
+      <p>Saved Accounts (Tap to Login):</p>
+      <div class="saved-account-chips" id="saved-account-chips"></div>
+    </div>
+
+    <form id="login-form" autocomplete="on">
+      <label for="login-email">Email</label>
+      <input type="email" id="login-email" name="email" autocomplete="username" placeholder="Enter your email" required />
+      <label for="login-pass">Password</label>
+      <div class="password-wrap">
+        <input type="password" id="login-pass" name="password" autocomplete="current-password" placeholder="Enter password" required />
+        <button type="button" class="eye-toggle-btn" onclick="togglePasswordVisibility('login-pass', this)" aria-label="Show or hide password">👁️</button>
+      </div>
+      <button type="submit" class="btn" style="width: 100%;">Login</button>
+    </form>
+
+    <form id="signup-form" class="hidden" autocomplete="on">
+      <label for="signup-name">Full Name</label>
+      <input type="text" id="signup-name" name="name" autocomplete="name" placeholder="Full name" required />
+      <label for="signup-email">Email</label>
+      <input type="email" id="signup-email" name="email" autocomplete="email" placeholder="you@example.com" required />
+      <label for="signup-phone">M-Pesa Phone</label>
+      <input type="tel" id="signup-phone" name="tel" autocomplete="tel" placeholder="07XX XXX XXX" required />
+      <label for="signup-pass">Password</label>
+      <div class="password-wrap">
+        <input type="password" id="signup-pass" name="new-password" autocomplete="new-password" placeholder="Create password" required />
+        <button type="button" class="eye-toggle-btn" onclick="togglePasswordVisibility('signup-pass', this)" aria-label="Show or hide password">👁️</button>
+      </div>
+      <label for="signup-confirm-pass">Confirm Password</label>
+      <div class="password-wrap">
+        <input type="password" id="signup-confirm-pass" name="confirm-password" autocomplete="new-password" placeholder="Confirm password" required />
+        <button type="button" class="eye-toggle-btn" onclick="togglePasswordVisibility('signup-confirm-pass', this)" aria-label="Show or hide confirm password">👁️</button>
+      </div>
+      <button type="submit" class="btn btn-pink" style="width: 100%;">Sign Up</button>
+    </form>
+  </div>
+
+  <!-- MAIN PORTAL DASHBOARD -->
+  <div class="app-layout sidebar-collapsed hidden" id="portal-section">
+    <div class="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
+
+    <!-- Collapsible Sidebar Navigation -->
+    <aside class="sidebar" id="app-sidebar">
+      <div class="sidebar-header">
+        <span>Navigation</span>
+        <button type="button" class="sidebar-close-btn" onclick="toggleSidebar(false)" aria-label="Close sidebar">✕</button>
+      </div>
+      <button class="nav-item active" onclick="showPage('dashboard', this)">📊 Dashboard</button>
+      <button class="nav-item" onclick="showPage('payments', this)">💳 Weekly Kitty</button>
+      <button class="nav-item" onclick="showPage('chat', this)">💬 Chat &amp; DMs</button>
+      <button class="nav-item" onclick="showPage('meetings', this)">📅 Meetings &amp; News</button>
+      <button class="nav-item" onclick="showPage('minutes', this)">📝 Minutes</button>
+      <button class="nav-item" onclick="showPage('contact', this)">📩 Contact Us</button>
+      <button class="nav-item exec-only hidden" id="nav-treasurer" onclick="showPage('treasurer', this)">👑 Treasurer &amp; Us</button>
+      <button class="nav-item exec-only hidden" id="nav-admin" onclick="showPage('admin', this)">🛡️ Admins Desk</button>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main>
+
+      <!-- 1. MEMBER / TREASURER DASHBOARD -->
+      <section id="page-dashboard">
+        <div class="card">
+          <h2>Hi, <span id="dash-name">Member</span></h2>
+          <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">
+            Weekly: <strong>KES 100</strong> • Late fine: <strong>KES 20</strong> • Approved payments update totals.
+          </p>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span id="label-personal-total">My Approved Total</span>
+              <strong id="my-total-paid">KES 0</strong>
+            </div>
+            <div class="stat-box pink">
+              <span>Fines Owed</span>
+              <strong id="my-fines">KES 0</strong>
+            </div>
+            <div class="stat-box">
+              <span>Approved Kitty</span>
+              <strong id="group-total">KES 0</strong>
+            </div>
+          </div>
+
+          <div class="card-header-row">
+            <h3>My Weekly Contribution History</h3>
+            <button type="button" class="btn btn-sm btn-outline" id="toggle-my-payments-btn" onclick="toggleMyPayments()">See More</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Week &amp; Method</th>
+                  <th>Amount</th>
+                  <th>Fine</th>
+                  <th>Ref / Code</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="my-payment-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. WEEKLY KITTY (BRIEF CARDS + END-OF-WEEK BOARD) -->
+      <section id="page-payments" class="hidden">
+        <div class="card">
+          <h2>💳 Weekly Kitty</h2>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.9rem;">
+            Pay when ready. Direct M-Pesa: <strong>0791098070</strong> • Fine: <strong>KES 20</strong>.
+          </p>
+
+          <div class="two-col-grid">
+            <div>
+              <label>Week / Note</label>
+              <input type="text" id="pay-week" value="Week 1" onchange="saveMemberPaymentPrefs()" />
+            </div>
+            <div>
+              <label>Tier (Send Money / PayPal)</label>
+              <select id="pay-tier" onchange="saveMemberPaymentPrefs()">
+                <option value="100" data-usd="0.80" data-fine="0">KES 100</option>
+                <option value="120" data-usd="1.00" data-fine="20">KES 120 (+KES 20 Fine)</option>
+                <option value="250" data-usd="2.00" data-fine="0">KES 250</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="pay-grid-3">
+            <!-- 1. PAYSTACK -->
+            <div class="pay-option-box">
+              <div>
+                <h3>📱 Paystack</h3>
+                <label>Amount (KES)</label>
+                <input type="number" id="paystack-amount" min="1" step="1" placeholder="Enter KES" oninput="saveMemberPaymentPrefs()" />
+                <label>M-Pesa Phone</label>
+                <input type="tel" id="mpesa-phone" placeholder="07XX XXX XXX" oninput="saveMemberPaymentPrefs()" />
+              </div>
+              <div>
+                <button type="button" class="btn btn-mpesa" style="width: 100%;" onclick="openPaystackPopup()">Pay Now</button>
+                <p id="paystack-status" style="font-size: 0.8rem; font-weight: 600; margin-top: 0.45rem;"></p>
+              </div>
+            </div>
+
+            <!-- 2. SEND MONEY -->
+            <div class="pay-option-box">
+              <div>
+                <h3>💸 Send Money</h3>
+                <label>M-Pesa Code</label>
+                <input type="text" id="sendmoney-code" placeholder="e.g. SH42K9P1LM" />
+              </div>
+              <div>
+                <button type="button" class="btn btn-send" style="width: 100%;" onclick="logDirectSendMoney()">Submit Code</button>
+                <p id="sendmoney-status" style="font-size: 0.8rem; font-weight: 600; margin-top: 0.45rem;"></p>
+              </div>
+            </div>
+
+            <!-- 3. PAYPAL -->
+            <div class="pay-option-box">
+              <div>
+                <h3>🌐 PayPal</h3>
+                <div id="paypal-button-container" style="margin-bottom: 0.5rem;"></div>
+                <label>Ref ID</label>
+                <input type="text" id="paypal-ref" placeholder="Optional ref" oninput="saveMemberPaymentPrefs()" />
+              </div>
+              <div>
+                <button type="button" class="btn" style="width: 100%;" onclick="logPayPalPayment()">Submit Ref</button>
+                <p id="paypal-status" style="font-size: 0.8rem; font-weight: 600; margin-top: 0.45rem;"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- END-OF-WEEK ALL-MEMBERS BOARD -->
+        <div class="card">
+          <div class="card-header-row">
+            <h2>📋 End-of-Week Member Summary</h2>
+            <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+              <button type="button" class="btn btn-sm" id="publish-weekly-board-btn" onclick="publishWeeklyBoard()">Post Week List</button>
+              <button type="button" class="btn btn-sm btn-outline" id="clear-weekly-board-btn" onclick="clearWeeklyBoard()">Clear Week List</button>
+              <button type="button" class="btn btn-sm btn-outline" id="toggle-weekly-board-btn" onclick="toggleWeeklyBoard()">See More</button>
+            </div>
+          </div>
+          <div id="weekly-board-content"></div>
+        </div>
+      </section>
+
+      <!-- 3. CHAT & DMs -->
+      <section id="page-chat" class="hidden">
+        <div class="card">
+          <h2>💬 Group Chat</h2>
+          <div class="chat-box" id="group-chat-box"></div>
+          <form id="group-chat-form" style="display: flex; gap: 0.5rem;">
+            <input type="text" id="group-msg-input" placeholder="Message group..." style="margin-bottom: 0;" required />
+            <button type="submit" class="btn">Send</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>✉️ Direct Message</h2>
+          <form id="dm-form">
+            <label>To</label>
+            <select id="dm-recipient"></select>
+            <label>Message</label>
+            <textarea id="dm-input" rows="2" placeholder="Private message..." required></textarea>
+            <button type="submit" class="btn btn-pink">Send DM</button>
+          </form>
+          <h3 style="margin-top: 1rem;">My DMs</h3>
+          <div class="chat-box" id="dm-chat-box" style="height: 170px;"></div>
+        </div>
+      </section>
+
+      <!-- 4. MEETINGS & NEWS (ADMINS POST/CLEAR; ALL VIEW) -->
+      <section id="page-meetings" class="hidden">
+        <div class="card">
+          <div class="card-header-row">
+            <h2>📅 Meetings &amp; Links</h2>
+            <button type="button" class="btn btn-sm btn-outline hidden" id="clear-meetings-btn" onclick="clearMeetings()">Clear Meetings</button>
+          </div>
+          <div id="meetings-list" style="margin-bottom: 1rem;"></div>
+          <form id="meeting-form" class="hidden" style="border-top: 1px solid var(--border-color); padding-top: 0.9rem;">
+            <label>Title &amp; Time</label>
+            <input type="text" id="meet-title" placeholder="Meeting title and time" required />
+            <label>Link</label>
+            <input type="url" id="meet-link" placeholder="https://meet.google.com/..." required />
+            <button type="submit" class="btn">Post Meeting</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header-row">
+            <h2>📰 News &amp; Updates</h2>
+            <button type="button" class="btn btn-sm btn-outline hidden" id="clear-news-btn" onclick="clearNews()">Clear News</button>
+          </div>
+          <div id="news-list" style="margin-bottom: 1rem;"></div>
+          <form id="news-form" class="hidden" style="border-top: 1px solid var(--border-color); padding-top: 0.9rem;">
+            <label>Headline</label>
+            <input type="text" id="news-title" placeholder="Headline" required />
+            <label>Details or Link</label>
+            <textarea id="news-body" rows="2" placeholder="Details or link..." required></textarea>
+            <button type="submit" class="btn">Post News</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 5. MINUTES (POSTING & RECORDING: TREASURER DOROTHY & SECRETARY JOHN OPUKA ONLY; OTHERS VIEW SAVED MINUTES) -->
+      <section id="page-minutes" class="hidden">
+        <div class="card">
+          <div class="card-header-row">
+            <h2>📝 Meeting Minutes</h2>
+            <button type="button" class="btn btn-sm btn-outline hidden" id="clear-minutes-archive-btn" onclick="clearArchiveMinutes()">Clear All Minutes</button>
+          </div>
+
+          <div id="minutes-composer-box" class="hidden">
+            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; align-items: center;">
+              <button type="button" class="btn btn-pink" id="start-rec-btn" onclick="startRecording()">🎙️ Start Mic</button>
+              <button type="button" class="btn btn-outline" id="stop-rec-btn" onclick="stopRecording()" disabled>⏹️ Stop</button>
+              <button type="button" class="btn btn-outline" onclick="clearMinutesText()">Clear Box</button>
+              <span id="mic-status" style="font-size: 0.82rem; font-weight: 600; color: var(--text-muted);">Mic off</span>
+            </div>
+
+            <div class="paste-zone" id="minutes-paste-zone" contenteditable="true">
+              <strong>Paste here</strong> (Ctrl+V text, notes, or copied content) or attach a PDF / Word / document below:
+            </div>
+
+            <label>Attach PDF, Word (.doc/.docx), or Any File</label>
+            <input type="file" id="minutes-file-input" accept=".pdf,.doc,.docx,.txt,.md,.rtf,.csv,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onchange="handleMinutesFile(event)" />
+            <div id="minutes-attached-file" style="font-size: 0.84rem; color: var(--soft-blue); font-weight: 600; margin-bottom: 0.65rem;"></div>
+
+            <label>Minutes Notes</label>
+            <textarea id="minutes-text" rows="5" placeholder="Type, paste, or speak minutes..."></textarea>
+            <button type="button" class="btn" style="margin-bottom: 1.2rem;" onclick="saveMinutes()">Post &amp; Save Minutes</button>
+          </div>
+
+          <h3>Posted &amp; Saved Minutes</h3>
+          <div id="saved-minutes-list"></div>
+        </div>
+      </section>
+
+      <!-- 6. CONTACT US -->
+      <section id="page-contact" class="hidden">
+        <div class="card">
+          <h2>📩 Contact Us</h2>
+          <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 0.9rem;">
+            Send an inquiry to <strong>0791098070</strong> / <strong>otienodorothy945@gmail.com</strong>.
+          </p>
+          <form id="inquiry-form">
+            <label>Subject</label>
+            <input type="text" id="inq-subject" placeholder="Subject" required />
+            <label>Message</label>
+            <textarea id="inq-message" rows="3" placeholder="Write your message..." required></textarea>
+            <button type="submit" class="btn">Send Message</button>
+            <span id="inq-status" style="font-size: 0.85rem; font-weight: 600; margin-left: 0.6rem; color: var(--success);"></span>
+          </form>
+        </div>
+      </section>
+
+      <!-- 7. TREASURER & US PAGE (DOROTHY OTIENO) -->
+      <section id="page-treasurer" class="hidden">
+        <!-- Offline Entry by Member Name + M-Pesa Code + Amount -->
+        <div class="card">
+          <h2>✍️ Record Offline Payment</h2>
+          <form id="offline-name-pay-form" class="offline-form-grid">
+            <div>
+              <label>Member Name</label>
+              <input type="text" id="offline-member-name" list="member-names-datalist" placeholder="Type member name" required />
+              <datalist id="member-names-datalist"></datalist>
+            </div>
+            <div>
+              <label>M-Pesa Code / Week</label>
+              <input type="text" id="offline-mpesa-code" placeholder="e.g. SH42K9P1LM" required />
+            </div>
+            <div>
+              <label>Amount (KES)</label>
+              <input type="number" id="offline-amount" min="1" step="1" placeholder="Amount in KES" required />
+            </div>
+            <div>
+              <label>Week Label</label>
+              <input type="text" id="offline-week-label" value="Offline" placeholder="Week 1" />
+            </div>
+            <button type="submit" class="btn btn-mpesa" style="margin-bottom: 0.75rem;">Submit Pending</button>
+          </form>
+        </div>
+
+        <!-- Payment Pending & Approval Ledger -->
+        <div class="card">
+          <h2>💰 Pending &amp; Approved Payments</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Member</th>
+                  <th>Week &amp; Method</th>
+                  <th>Amount</th>
+                  <th>Fine</th>
+                  <th>M-Pesa / Ref</th>
+                  <th>Status</th>
+                  <th>Approve</th>
+                </tr>
+              </thead>
+              <tbody id="admin-payment-table"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Site Progress Tracker -->
+        <div class="card">
+          <h2>📈 Site Progress Tracker</h2>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">
+            Completion: <strong id="progress-percent">0%</strong>
+          </p>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-fill" id="progress-bar-fill"></div>
+          </div>
+          <div id="site-progress-checklist"></div>
+        </div>
+
+        <!-- Roster (Chair -> Treasurer -> Secretary -> Coordinator -> Members) & Clear Per Person -->
+        <div class="card">
+          <div class="card-header-row">
+            <h2>👥 Roster &amp; Role Assignment (Chair → Treasurer → Sec → Coordinator → Members)</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Order / Name</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                  <th>Role</th>
+                  <th>Assign Role</th>
+                  <th>Remove</th>
+                </tr>
+              </thead>
+              <tbody id="admin-users-table"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Inquiries -->
+        <div class="card">
+          <h2>📩 Inquiries</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>From</th>
+                  <th>Subject</th>
+                  <th>Message</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="admin-inquiries-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. ADMINS DESK PAGE (CHAIR EMMANUEL MWAJUMA & COORDINATOR MOSES OCHIENG) -->
+      <section id="page-admin" class="hidden">
+        <div class="card">
+          <h2>🛡️ Admins Desk</h2>
+          <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1rem;">
+            Manage crew <strong>Meetings &amp; Links</strong> and <strong>News &amp; Updates</strong>. Payment approvals, role assignments, and member removal stay on the Treasurer &amp; Us page.
+          </p>
+          <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+            <button type="button" class="btn" onclick="openPageFromButton('meetings')">Go to Meetings &amp; News</button>
+            <button type="button" class="btn btn-outline" onclick="openPageFromButton('minutes')">View Saved Minutes</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    const US_EMAIL = "otienodorothy945@gmail.com";
+    const MPESA_REGISTERED_NUMBER = "0791098070";
+    const PAYSTACK_PUBLIC_KEY = "pk_live_5d4becf2e7367b3044e415db706d394dc9247cd4";
+
+    const ROSTER_ORDER = {
+      "Chair": 1,
+      "Treasurer": 2,
+      "Secretary": 3,
+      "Coordinator": 4,
+      "Member": 5
+    };
+
+    const SEED_VERSION = "v7_offline_amount_pending_roster_order";
+    if (localStorage.getItem("osc_seed_version") !== SEED_VERSION) {
+      localStorage.removeItem("osc_users");
+      localStorage.removeItem("osc_payments");
+      localStorage.removeItem("osc_group_chat");
+      localStorage.removeItem("osc_dms");
+      localStorage.removeItem("osc_meetings");
+      localStorage.removeItem("osc_minutes");
+      localStorage.removeItem("osc_news");
+      localStorage.removeItem("osc_inquiries");
+      localStorage.removeItem("osc_weekly_board");
+      localStorage.removeItem("osc_current_user");
+      localStorage.setItem("osc_seed_version", SEED_VERSION);
+    }
+
+    const DEFAULT_PROGRESS = [
+      { id: "p1", label: "Live Paystack configured & tested", done: true },
+      { id: "p2", label: "Old test logins cleared before sharing link", done: false },
+      { id: "p3", label: "Roster roles assigned (Chair, Treasurer, Sec, Coordinator, Members)", done: false },
+      { id: "p4", label: "First weekly kitty & end-of-week summary published", done: false }
+    ];
+
+    let users = JSON.parse(localStorage.getItem("osc_users")) || [];
+    let payments = JSON.parse(localStorage.getItem("osc_payments")) || [];
+    let groupMessages = JSON.parse(localStorage.getItem("osc_group_chat")) || [];
+    let dms = JSON.parse(localStorage.getItem("osc_dms")) || [];
+    let meetings = JSON.parse(localStorage.getItem("osc_meetings")) || [];
+    let minutesArchive = JSON.parse(localStorage.getItem("osc_minutes")) || [];
+    let newsPosts = JSON.parse(localStorage.getItem("osc_news")) || [];
+    let inquiries = JSON.parse(localStorage.getItem("osc_inquiries")) || [];
+    let weeklyBoard = JSON.parse(localStorage.getItem("osc_weekly_board")) || null;
+    let siteProgress = JSON.parse(localStorage.getItem("osc_site_progress")) || DEFAULT_PROGRESS;
+    let currentUser = JSON.parse(localStorage.getItem("osc_current_user")) || null;
+    let savedLogins = JSON.parse(localStorage.getItem("osc_saved_logins")) || [];
+
+    let showAllMyPayments = false;
+    let showAllWeeklyBoard = false;
+    let pendingMinutesAttachment = null;
+
+    // =========================================================================
+    // PASSWORD EYE TOGGLE & SAVED LOGIN CREDENTIALS PER EMAIL
+    // =========================================================================
+    function togglePasswordVisibility(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const isHidden = input.type === "password";
+      input.type = isHidden ? "text" : "password";
+      btn.textContent = isHidden ? "🙈" : "👁️";
+    }
+
+    function saveLoginCredential(email, password, name) {
+      const cleanEmail = (email || "").trim().toLowerCase();
+      if (!cleanEmail) return;
+      const existingIdx = savedLogins.findIndex(item => item.email === cleanEmail);
+      const entry = { email: cleanEmail, password: password || "", name: name || cleanEmail };
+      if (existingIdx !== -1) {
+        savedLogins[existingIdx] = entry;
+      } else {
+        savedLogins.unshift(entry);
+      }
+      localStorage.setItem("osc_saved_logins", JSON.stringify(savedLogins));
+    }
+
+    function renderSavedLoginChips() {
+      const box = document.getElementById("saved-accounts-box");
+      const chipsWrap = document.getElementById("saved-account-chips");
+      if (!box || !chipsWrap) return;
+
+      const validSaved = savedLogins.filter(item =>
+        users.some(u => u.email.toLowerCase() === item.email.toLowerCase())
+      );
+
+      if (!validSaved.length) {
+        box.classList.add("hidden");
+        return;
+      }
+
+      box.classList.remove("hidden");
+      chipsWrap.innerHTML = validSaved
+        .map(item => `
+          <button type="button" class="saved-chip-btn" onclick="quickLoginWithSaved('${encodeURIComponent(item.email)}')">
+            ${item.name} (${item.email})
+          </button>
+        `)
+        .join("");
+
+      // Pre-fill most recent saved email & password on the login form
+      const latest = validSaved[0];
+      const emailInput = document.getElementById("login-email");
+      const passInput = document.getElementById("login-pass");
+      if (emailInput && !emailInput.value) {
+        emailInput.value = latest.email;
+        if (passInput && latest.password) passInput.value = latest.password;
+      }
+    }
+
+    function quickLoginWithSaved(encodedEmail) {
+      const email = decodeURIComponent(encodedEmail).toLowerCase();
+      const saved = savedLogins.find(item => item.email === email);
+      const user = users.find(u => u.email.toLowerCase() === email);
+      if (!user) return;
+
+      document.getElementById("login-email").value = user.email;
+      document.getElementById("login-pass").value = (saved && saved.password) || user.password || "";
+
+      user.role = getRole(user);
+      user.lastLogin = new Date().toLocaleString();
+      if (!user.savedPayment) {
+        user.savedPayment = { phone: user.phone || "", amount: "", tier: "100", week: "Week 1", paypalRef: "" };
+      }
+      currentUser = user;
+      saveAll();
+      initApp();
+    }
+
+    // =========================================================================
+    // SIDEBAR TOGGLE (HIDES & SHOWS DASHBOARD, CHAT & DMs, AND ALL NAV ITEMS)
+    // =========================================================================
+    function toggleSidebar(forceOpen) {
+      const layout = document.getElementById("portal-section");
+      if (!layout) return;
+      if (typeof forceOpen === "boolean") {
+        layout.classList.toggle("sidebar-collapsed", !forceOpen);
+      } else {
+        layout.classList.toggle("sidebar-collapsed");
+      }
+    }
+
+    // =========================================================================
+    // ROLE & ORDER HELPERS
+    // =========================================================================
+    function normalizeAssignedRole(roleVal) {
+      if (!roleVal) return null;
+      const clean = roleVal.trim().toLowerCase();
+      if (clean === "chair") return "Chair";
+      if (clean === "treasurer" || clean === "treasurer & owner" || clean === "treasurer & us") return "Treasurer";
+      if (clean === "secretary" || clean === "sec") return "Secretary";
+      if (clean === "coordinator") return "Coordinator";
+      if (clean === "member") return "Member";
+      return null;
+    }
+
+    function getRole(user) {
+      if (!user) return "Member";
+      if (user.assignedRole && normalizeAssignedRole(user.assignedRole)) {
+        return normalizeAssignedRole(user.assignedRole);
+      }
+      const name = (user.name || "").trim().toLowerCase();
+      const email = (user.email || "").trim().toLowerCase();
+
+      if (email === US_EMAIL || name === "dorothy otieno") {
+        return "Treasurer";
+      } else if (name === "emmanuel mwajuma") {
+        return "Chair";
+      } else if (name === "moses ochieng") {
+        return "Coordinator";
+      } else if (name === "john opuka" || name === "johnopuka") {
+        return "Secretary";
+      }
+      return "Member";
+    }
+
+    function getOrderedRoster() {
+      return users.slice().sort((a, b) => {
+        const rankA = ROSTER_ORDER[getRole(a)] ?? 99;
+        const rankB = ROSTER_ORDER[getRole(b)] ?? 99;
+        if (rankA !== rankB) return rankA - rankB;
+        return a.name.localeCompare(b.name);
+      });
+    }
+
+    function isTreasurerUs(user = currentUser) {
+      if (!user) return false;
+      const email = (user.email || "").trim().toLowerCase();
+      const name = (user.name || "").trim().toLowerCase();
+      return email === US_EMAIL || name === "dorothy otieno" || getRole(user) === "Treasurer";
+    }
+
+    function isOtherAdmin(user = currentUser) {
+      const r = getRole(user);
+      return r === "Chair" || r === "Coordinator";
+    }
+
+    function isSecretary(user = currentUser) {
+      return getRole(user) === "Secretary";
+    }
+
+    function canManageMeetingsAndNews(user = currentUser) {
+      const r = getRole(user);
+      return isTreasurerUs(user) || r === "Chair" || r === "Coordinator" || r === "Secretary";
+    }
+
+    function canPostOrRecordMinutes(user = currentUser) {
+      return isTreasurerUs(user) || isSecretary(user);
+    }
+
+    function saveAll() {
+      localStorage.setItem("osc_users", JSON.stringify(users));
+      localStorage.setItem("osc_payments", JSON.stringify(payments));
+      localStorage.setItem("osc_group_chat", JSON.stringify(groupMessages));
+      localStorage.setItem("osc_dms", JSON.stringify(dms));
+      localStorage.setItem("osc_meetings", JSON.stringify(meetings));
+      localStorage.setItem("osc_minutes", JSON.stringify(minutesArchive));
+      localStorage.setItem("osc_news", JSON.stringify(newsPosts));
+      localStorage.setItem("osc_inquiries", JSON.stringify(inquiries));
+      localStorage.setItem("osc_weekly_board", JSON.stringify(weeklyBoard));
+      localStorage.setItem("osc_site_progress", JSON.stringify(siteProgress));
+      localStorage.setItem("osc_current_user", JSON.stringify(currentUser));
+    }
+
+    function updateNetworkBadge() {
+      const badge = document.getElementById("net-status");
+      if (!badge) return;
+      const online = navigator.onLine;
+      badge.textContent = online ? "Online" : "Offline";
+      badge.className = "net-badge " + (online ? "net-online" : "net-offline");
+    }
+
+    window.addEventListener("online", () => {
+      updateNetworkBadge();
+      renderPayPalButtons();
+    });
+    window.addEventListener("offline", updateNetworkBadge);
+
+    // =========================================================================
+    // AUTHENTICATION
+    // =========================================================================
+    function switchAuthTab(tab) {
+      document.getElementById("tab-login").classList.toggle("active", tab === "login");
+      document.getElementById("tab-signup").classList.toggle("active", tab === "signup");
+      document.getElementById("login-form").classList.toggle("hidden", tab !== "login");
+      document.getElementById("signup-form").classList.toggle("hidden", tab !== "signup");
+      if (tab === "login") renderSavedLoginChips();
+    }
+
+    document.getElementById("login-email").addEventListener("input", (e) => {
+      const typed = e.target.value.trim().toLowerCase();
+      const match = savedLogins.find(item => item.email === typed);
+      if (match && match.password) {
+        document.getElementById("login-pass").value = match.password;
+      }
+    });
+
+    document.getElementById("login-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = document.getElementById("login-email").value.trim().toLowerCase();
+      const pass = document.getElementById("login-pass").value;
+      const user = users.find(u => u.email.toLowerCase() === email);
+      if (!user) {
+        alert("Account not found. Please Sign Up.");
+        return;
+      }
+      if (user.password && user.password !== pass) {
+        alert("Incorrect password.");
+        return;
+      }
+      if (!user.password) {
+        user.password = pass;
+      }
+      user.role = getRole(user);
+      user.lastLogin = new Date().toLocaleString();
+      if (!user.savedPayment) {
+        user.savedPayment = { phone: user.phone || "", amount: "", tier: "100", week: "Week 1", paypalRef: "" };
+      }
+      saveLoginCredential(user.email, pass, user.name);
+      currentUser = user;
+      saveAll();
+      initApp();
+    });
+
+    document.getElementById("signup-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("signup-name").value.trim();
+      const email = document.getElementById("signup-email").value.trim().toLowerCase();
+      const phone = document.getElementById("signup-phone").value.trim();
+      const pass = document.getElementById("signup-pass").value;
+      const confirmPass = document.getElementById("signup-confirm-pass").value;
+
+      if (pass !== confirmPass) {
+        alert("Passwords do not match. Please confirm your password.");
+        return;
+      }
+
+      if (users.some(u => u.email.toLowerCase() === email)) {
+        alert("Email already registered. Please Login.");
+        return;
+      }
+
+      const newUser = {
+        name,
+        email,
+        phone,
+        password: pass,
+        role: "Member",
+        assignedRole: null,
+        fines: 0,
+        lastLogin: new Date().toLocaleString(),
+        savedPayment: { phone: phone || "", amount: "", tier: "100", week: "Week 1", paypalRef: "" }
+      };
+      newUser.role = getRole(newUser);
+      users.push(newUser);
+      saveLoginCredential(email, pass, name);
+      currentUser = newUser;
+      saveAll();
+      initApp();
+    });
+
+    function logout() {
+      stopRecording();
+      currentUser = null;
+      localStorage.removeItem("osc_current_user");
+      location.reload();
+    }
+
+    // =========================================================================
+    // INIT & IF/ELSE ROLE ROUTING
+    // =========================================================================
+    let paypalRendered = false;
+
+    function loadSavedPaymentDetails() {
+      if (!currentUser) return;
+      const saved = currentUser.savedPayment || {};
+      document.getElementById("mpesa-phone").value = saved.phone || currentUser.phone || "";
+      document.getElementById("paystack-amount").value = saved.amount || "";
+      if (saved.tier) document.getElementById("pay-tier").value = saved.tier;
+      document.getElementById("pay-week").value = saved.week || "Week 1";
+      document.getElementById("paypal-ref").value = saved.paypalRef || "";
+    }
+
+    function saveMemberPaymentPrefs() {
+      if (!currentUser) return;
+      const phone = document.getElementById("mpesa-phone").value.trim();
+      const amount = document.getElementById("paystack-amount").value;
+      const tier = document.getElementById("pay-tier").value;
+      const week = document.getElementById("pay-week").value.trim() || "Week 1";
+      const paypalRef = document.getElementById("paypal-ref").value.trim();
+
+      currentUser.savedPayment = { phone, amount, tier, week, paypalRef };
+      if (phone) currentUser.phone = phone;
+      const idx = users.findIndex(u => u.email.toLowerCase() === currentUser.email.toLowerCase());
+      if (idx !== -1) users[idx] = currentUser;
+      saveAll();
+    }
+
+    function initApp() {
+      if (!currentUser) return;
+      const fresh = users.find(u => u.email.toLowerCase() === currentUser.email.toLowerCase());
+      if (fresh) currentUser = fresh;
+      currentUser.role = getRole(currentUser);
+
+      document.getElementById("auth-section").classList.add("hidden");
+      document.getElementById("portal-section").classList.remove("hidden");
+      document.getElementById("user-bar").classList.remove("hidden");
+      document.getElementById("sidebar-toggle-btn").classList.remove("hidden");
+
+      // Keep sidebar hidden by default on phones, open on wider screens (toggleable on both)
+      toggleSidebar(window.innerWidth > 860);
+
+      document.getElementById("header-user-name").textContent = currentUser.name;
+      document.getElementById("header-user-role").textContent = currentUser.role;
+      document.getElementById("dash-name").textContent = currentUser.name;
+
+      updateNetworkBadge();
+
+      // IF / ELSE: Differentiate Treasurer & Us page from Admins page and Members
+      if (isTreasurerUs(currentUser)) {
+        document.getElementById("nav-treasurer").classList.remove("hidden");
+        document.getElementById("nav-admin").classList.add("hidden");
+        document.getElementById("publish-weekly-board-btn").classList.remove("hidden");
+        document.getElementById("clear-weekly-board-btn").classList.remove("hidden");
+        document.getElementById("label-personal-total").textContent = "Approved Kitty Total";
+        renderTreasurerPage();
+      } else if (isOtherAdmin(currentUser)) {
+        document.getElementById("nav-treasurer").classList.add("hidden");
+        document.getElementById("nav-admin").classList.remove("hidden");
+        document.getElementById("publish-weekly-board-btn").classList.add("hidden");
+        document.getElementById("clear-weekly-board-btn").classList.add("hidden");
+        document.getElementById("label-personal-total").textContent = "My Approved Total";
+      } else {
+        document.getElementById("nav-treasurer").classList.add("hidden");
+        document.getElementById("nav-admin").classList.add("hidden");
+        document.getElementById("publish-weekly-board-btn").classList.add("hidden");
+        document.getElementById("clear-weekly-board-btn").classList.add("hidden");
+        document.getElementById("label-personal-total").textContent = "My Approved Total";
+      }
+
+      // IF / ELSE: Meetings & News posting/clearing only for Admins / Secretary / Treasurer & Us
+      if (canManageMeetingsAndNews(currentUser)) {
+        document.getElementById("meeting-form").classList.remove("hidden");
+        document.getElementById("clear-meetings-btn").classList.remove("hidden");
+        document.getElementById("news-form").classList.remove("hidden");
+        document.getElementById("clear-news-btn").classList.remove("hidden");
+      } else {
+        document.getElementById("meeting-form").classList.add("hidden");
+        document.getElementById("clear-meetings-btn").classList.add("hidden");
+        document.getElementById("news-form").classList.add("hidden");
+        document.getElementById("clear-news-btn").classList.add("hidden");
+      }
+
+      // IF / ELSE: Posting & recording minutes only for Treasurer (Dorothy) & Secretary (John Opuka); others only view saved minutes
+      if (canPostOrRecordMinutes(currentUser)) {
+        document.getElementById("minutes-composer-box").classList.remove("hidden");
+        document.getElementById("clear-minutes-archive-btn").classList.remove("hidden");
+      } else {
+        document.getElementById("minutes-composer-box").classList.add("hidden");
+        document.getElementById("clear-minutes-archive-btn").classList.add("hidden");
+      }
+
+      loadSavedPaymentDetails();
+      renderDashboard();
+      renderWeeklyBoard();
+      renderChats();
+      renderMeetingsAndNews();
+      renderMinutes();
+      if (!paypalRendered) renderPayPalButtons();
+    }
+
+    function showPage(pageId, btn) {
+      if (pageId === "treasurer" && !isTreasurerUs(currentUser)) {
+        return;
+      } else if (pageId === "admin" && !isOtherAdmin(currentUser)) {
+        return;
+      }
+
+      document.querySelectorAll("main section").forEach(sec => sec.classList.add("hidden"));
+      document.getElementById("page-" + pageId).classList.remove("hidden");
+      document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+
+      // Auto-hide sidebar drawer on phone screens after picking a section
+      if (window.innerWidth <= 860) {
+        toggleSidebar(false);
+      }
+    }
+
+    function openPageFromButton(pageId) {
+      const targetBtn = Array.from(document.querySelectorAll(".nav-item")).find(b =>
+        b.getAttribute("onclick")?.includes(`'${pageId}'`)
+      );
+      showPage(pageId, targetBtn || null);
+    }
+
+    // =========================================================================
+    // PAYMENTS & TREASURER APPROVAL
+    // =========================================================================
+    function getTierMeta() {
+      const tierSelect = document.getElementById("pay-tier");
+      const opt = tierSelect.options[tierSelect.selectedIndex];
+      return {
+        kes: Number(tierSelect.value),
+        usd: opt.getAttribute("data-usd") || "0.80",
+        fine: Number(opt.getAttribute("data-fine") || 0),
+        week: document.getElementById("pay-week").value.trim() || "Week 1"
+      };
+    }
+
+    function addPayment({ email, name, method, amount, fine, code, week, forcePending = false }) {
+      const approvedNow = !forcePending && isTreasurerUs(currentUser);
+      payments.push({
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        email: email.toLowerCase(),
+        name,
+        method,
+        amount: Number(amount),
+        fine: Number(fine || 0),
+        code,
+        week,
+        status: approvedNow ? "Approved" : "Pending"
+      });
+      saveAll();
+      renderDashboard();
+      renderWeeklyBoard();
+      if (isTreasurerUs(currentUser)) renderTreasurerPage();
+    }
+
+    function openPaystackPopup() {
+      saveMemberPaymentPrefs();
+      const statusEl = document.getElementById("paystack-status");
+      const amountInput = document.getElementById("paystack-amount");
+      const phone = document.getElementById("mpesa-phone").value.trim() || currentUser.phone || MPESA_REGISTERED_NUMBER;
+      const amount = Number(amountInput.value);
+      const { week } = getTierMeta();
+
+      if (!amount || amount <= 0) {
+        statusEl.style.color = "#d97706";
+        statusEl.textContent = "Enter amount.";
+        return;
+      }
+
+      if (!navigator.onLine || typeof PaystackPop === "undefined") {
+        statusEl.style.color = "#d97706";
+        statusEl.textContent = "Offline: send to 0791098070 & use Send Money.";
+        return;
+      }
+
+      const handler = PaystackPop.setup({
+        key: PAYSTACK_PUBLIC_KEY,
+        email: currentUser.email || US_EMAIL,
+        amount: Math.round(amount * 100),
+        currency: "KES",
+        ref: "OSC-" + Date.now(),
+        channels: ["mobile_money", "card"],
+        metadata: {
+          custom_fields: [
+            { display_name: "M-Pesa", variable_name: "mpesa", value: phone },
+            { display_name: "Member", variable_name: "member", value: currentUser.name },
+            { display_name: "Week", variable_name: "week", value: week }
+          ]
+        },
+        callback: function(response) {
+          addPayment({
+            email: currentUser.email,
+            name: currentUser.name,
+            method: `Paystack (${phone})`,
+            amount,
+            fine: 0,
+            code: response.reference,
+            week
+          });
+          statusEl.style.color = "#16a34a";
+          statusEl.textContent = isTreasurerUs(currentUser)
+            ? `Approved KES ${amount}`
+            : `Pending approval (${response.reference})`;
+        },
+        onClose: function() {
+          statusEl.style.color = "#d97706";
+          statusEl.textContent = "Cancelled.";
+        }
+      });
+
+      handler.openIframe();
+    }
+
+    function logDirectSendMoney() {
+      saveMemberPaymentPrefs();
+      const statusEl = document.getElementById("sendmoney-status");
+      const codeInput = document.getElementById("sendmoney-code");
+      const code = codeInput.value.trim().toUpperCase();
+      const { kes, fine, week } = getTierMeta();
+
+      if (!code) {
+        statusEl.style.color = "#d97706";
+        statusEl.textContent = "Enter code.";
+        return;
+      }
+
+      addPayment({
+        email: currentUser.email,
+        name: currentUser.name,
+        method: "Send Money",
+        amount: kes,
+        fine,
+        code,
+        week
+      });
+      codeInput.value = "";
+      statusEl.style.color = "#16a34a";
+      statusEl.textContent = isTreasurerUs(currentUser) ? `Approved ${code}` : `Pending approval (${code})`;
+    }
+
+    function logPayPalPayment(customCode) {
+      saveMemberPaymentPrefs();
+      const statusEl = document.getElementById("paypal-status");
+      const refInput = document.getElementById("paypal-ref");
+      const { kes, usd, fine, week } = getTierMeta();
+      const code = customCode || refInput.value.trim() || ("PP-" + String(Date.now()).slice(-6));
+
+      addPayment({
+        email: currentUser.email,
+        name: currentUser.name,
+        method: `PayPal ($${usd})`,
+        amount: kes,
+        fine,
+        code,
+        week
+      });
+      statusEl.style.color = "#16a34a";
+      statusEl.textContent = isTreasurerUs(currentUser) ? `Approved ${code}` : `Pending approval (${code})`;
+    }
+
+    function renderPayPalButtons() {
+      const container = document.getElementById("paypal-button-container");
+      if (!container || !navigator.onLine || typeof paypal === "undefined" || paypalRendered) return;
+      paypalRendered = true;
+
+      paypal.Buttons({
+        style: { layout: "horizontal", color: "blue", shape: "rect", label: "pay", height: 34 },
+        createOrder: function(data, actions) {
+          const { usd, week } = getTierMeta();
+          return actions.order.create({
+            purchase_units: [{
+              description: `${week} (${currentUser.name})`,
+              payee: { email_address: US_EMAIL },
+              amount: { value: usd }
+            }]
+          });
+        },
+        onApprove: function(data, actions) {
+          return actions.order.capture().then(function(details) {
+            logPayPalPayment("PAYPAL-" + details.id.slice(-6).toUpperCase());
+          });
+        }
+      }).render("#paypal-button-container");
+    }
+
+    function approvePayment(id) {
+      if (!isTreasurerUs(currentUser)) return;
+      const item = payments.find(p => p.id === id);
+      if (item) {
+        item.status = "Approved";
+        saveAll();
+        renderDashboard();
+        renderWeeklyBoard();
+        renderTreasurerPage();
+      }
+    }
+
+    document.getElementById("offline-name-pay-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!isTreasurerUs(currentUser)) return;
+      const nameInput = document.getElementById("offline-member-name");
+      const codeInput = document.getElementById("offline-mpesa-code");
+      const amountInput = document.getElementById("offline-amount");
+      const weekLabelInput = document.getElementById("offline-week-label");
+
+      const typedName = nameInput.value.trim();
+      const mpesaCode = codeInput.value.trim().toUpperCase();
+      const amount = Number(amountInput.value);
+      const weekLabel = weekLabelInput.value.trim() || "Offline";
+
+      if (!typedName || !mpesaCode || !amount || amount <= 0) return;
+
+      const matchedUser = users.find(u => u.name.trim().toLowerCase() === typedName.toLowerCase());
+      const targetEmail = matchedUser
+        ? matchedUser.email
+        : (typedName.toLowerCase().replace(/[^a-z0-9]+/g, ".") + "@member.local");
+
+      addPayment({
+        email: targetEmail,
+        name: matchedUser ? matchedUser.name : typedName,
+        method: "Offline M-Pesa",
+        amount,
+        fine: 0,
+        code: mpesaCode,
+        week: weekLabel,
+        forcePending: true
+      });
+
+      nameInput.value = "";
+      codeInput.value = "";
+      amountInput.value = "";
+    });
+
+    // =========================================================================
+    // DASHBOARD & END-OF-WEEK SUMMARY BOARD
+    // =========================================================================
+    function toggleMyPayments() {
+      showAllMyPayments = !showAllMyPayments;
+      document.getElementById("toggle-my-payments-btn").textContent = showAllMyPayments ? "See Less" : "See More";
+      renderDashboard();
+    }
+
+    function renderDashboard() {
+      const approvedPayments = payments.filter(p => p.status === "Approved");
+      const groupTotal = approvedPayments.reduce((sum, p) => sum + Number(p.amount), 0);
+
+      const nameTokens = (currentUser.name || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const matchesUserPayment = (p) => {
+        if ((p.email || "").toLowerCase() === (currentUser.email || "").toLowerCase()) return true;
+        const pName = (p.name || "").trim().toLowerCase();
+        return pName && (pName === (currentUser.name || "").trim().toLowerCase() || nameTokens.some(t => pName === t));
+      };
+
+      const personalApproved = approvedPayments
+        .filter(matchesUserPayment)
+        .reduce((sum, p) => sum + Number(p.amount), 0);
+
+      document.getElementById("my-total-paid").textContent = `KES ${personalApproved.toLocaleString()}`;
+      document.getElementById("my-fines").textContent = `KES ${(currentUser.fines || 0).toLocaleString()}`;
+      document.getElementById("group-total").textContent = `KES ${groupTotal.toLocaleString()}`;
+
+      const myRows = payments
+        .filter(matchesUserPayment)
+        .slice()
+        .reverse();
+
+      const tbody = document.getElementById("my-payment-table");
+      if (!myRows.length) {
+        tbody.innerHTML = `<tr><td colspan="5">No payments yet.</td></tr>`;
+        return;
+      }
+
+      const visibleRows = showAllMyPayments ? myRows : myRows.slice(0, 3);
+      tbody.innerHTML = visibleRows
+        .map(p => {
+          const pill = p.status === "Approved" ? "status-approved" : "status-pending";
+          return `
+            <tr>
+              <td><strong>${p.week}</strong> • ${p.method}</td>
+              <td>KES ${Number(p.amount).toLocaleString()}</td>
+              <td>KES ${Number(p.fine || 0).toLocaleString()}</td>
+              <td><code>${p.code}</code></td>
+              <td><span class="status-pill ${pill}">${p.status}</span></td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function publishWeeklyBoard() {
+      if (!isTreasurerUs(currentUser)) return;
+      const weekLabel = document.getElementById("pay-week").value.trim() || "Weekly Summary";
+      const orderedUsers = getOrderedRoster();
+      const rows = orderedUsers.map(u => {
+        const userApproved = payments
+          .filter(p => p.status === "Approved" && p.email.toLowerCase() === u.email.toLowerCase())
+          .reduce((sum, p) => sum + Number(p.amount), 0);
+        return {
+          name: u.name,
+          role: getRole(u),
+          approvedTotal: userApproved
+        };
+      });
+
+      weeklyBoard = {
+        week: weekLabel,
+        postedAt: new Date().toLocaleString(),
+        rows
+      };
+      saveAll();
+      renderWeeklyBoard();
+    }
+
+    function clearWeeklyBoard() {
+      if (!isTreasurerUs(currentUser)) return;
+      weeklyBoard = null;
+      saveAll();
+      renderWeeklyBoard();
+    }
+
+    function toggleWeeklyBoard() {
+      showAllWeeklyBoard = !showAllWeeklyBoard;
+      document.getElementById("toggle-weekly-board-btn").textContent = showAllWeeklyBoard ? "See Less" : "See More";
+      renderWeeklyBoard();
+    }
+
+    function renderWeeklyBoard() {
+      const box = document.getElementById("weekly-board-content");
+      if (!weeklyBoard || !weeklyBoard.rows.length) {
+        box.innerHTML = `<p style="color:var(--text-muted); font-size:0.86rem;">No weekly summary posted yet.</p>`;
+        return;
+      }
+
+      const list = showAllWeeklyBoard ? weeklyBoard.rows : weeklyBoard.rows.slice(0, 4);
+      box.innerHTML = `
+        <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0.5rem;">
+          <strong>${weeklyBoard.week}</strong> • Updated ${weeklyBoard.postedAt}
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Member</th>
+                <th>Role</th>
+                <th>Approved Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.map(r => `
+                <tr>
+                  <td>${r.name}</td>
+                  <td>${r.role}</td>
+                  <td><strong>KES ${Number(r.approvedTotal).toLocaleString()}</strong></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // TREASURER & US PAGE (DOROTHY OTIENO)
+    // =========================================================================
+    function renderTreasurerPage() {
+      if (!isTreasurerUs(currentUser)) return;
+
+      const orderedRoster = getOrderedRoster();
+
+      const datalist = document.getElementById("member-names-datalist");
+      datalist.innerHTML = orderedRoster.map(u => `<option value="${u.name}"></option>`).join("");
+
+      const payBody = document.getElementById("admin-payment-table");
+      payBody.innerHTML = payments.length
+        ? payments
+            .slice()
+            .reverse()
+            .map(p => {
+              const pill = p.status === "Approved" ? "status-approved" : "status-pending";
+              const btn = p.status !== "Approved"
+                ? `<button type="button" class="btn btn-sm btn-mpesa" onclick="approvePayment(${p.id})">Approve</button>`
+                : `<span>Approved</span>`;
+              return `
+                <tr>
+                  <td>${p.name}</td>
+                  <td>${p.week} • ${p.method}</td>
+                  <td>KES ${Number(p.amount).toLocaleString()}</td>
+                  <td>KES ${Number(p.fine || 0).toLocaleString()}</td>
+                  <td><code>${p.code}</code></td>
+                  <td><span class="status-pill ${pill}">${p.status}</span></td>
+                  <td>${btn}</td>
+                </tr>
+              `;
+            })
+            .join("")
+        : `<tr><td colspan="7">No payments recorded yet.</td></tr>`;
+
+      const doneCount = siteProgress.filter(i => i.done).length;
+      const pct = siteProgress.length ? Math.round((doneCount / siteProgress.length) * 100) : 0;
+      document.getElementById("progress-percent").textContent = `${pct}%`;
+      document.getElementById("progress-bar-fill").style.width = `${pct}%`;
+
+      document.getElementById("site-progress-checklist").innerHTML = siteProgress
+        .map(item => `
+          <label class="check-item">
+            <input type="checkbox" ${item.done ? "checked" : ""} onchange="toggleProgressItem('${item.id}')" />
+            <span>${item.label}</span>
+          </label>
+        `)
+        .join("");
+
+      const usersBody = document.getElementById("admin-users-table");
+      usersBody.innerHTML = orderedRoster.length
+        ? orderedRoster
+            .map((u, idx) => {
+              const encoded = encodeURIComponent(u.email);
+              const role = getRole(u);
+              const isSelf = u.email.toLowerCase() === currentUser.email.toLowerCase();
+              return `
+                <tr>
+                  <td><strong>${idx + 1}.</strong> ${u.name}</td>
+                  <td>${u.email}</td>
+                  <td>${u.phone || "-"}</td>
+                  <td><span class="role-badge">${role}</span></td>
+                  <td style="display:flex; gap:0.35rem; align-items:center;">
+                    <select id="assign-role-${encoded}" style="margin-bottom:0; width:auto;">
+                      <option value="Chair" ${role === "Chair" ? "selected" : ""}>Chair</option>
+                      <option value="Treasurer" ${role === "Treasurer" ? "selected" : ""}>Treasurer</option>
+                      <option value="Secretary" ${role === "Secretary" ? "selected" : ""}>Secretary</option>
+                      <option value="Coordinator" ${role === "Coordinator" ? "selected" : ""}>Coordinator</option>
+                      <option value="Member" ${role === "Member" ? "selected" : ""}>Member</option>
+                    </select>
+                    <button type="button" class="btn btn-sm" onclick="assignRosterRole('${encoded}')">Save</button>
+                  </td>
+                  <td>
+                    ${isSelf
+                      ? `<span>Treasurer</span>`
+                      : `<button type="button" class="btn btn-sm btn-danger" onclick="removeMember('${encoded}')">Remove</button>`}
+                  </td>
+                </tr>
+              `;
+            })
+            .join("")
+        : `<tr><td colspan="6">No members on the roster yet.</td></tr>`;
+
+      const inqBody = document.getElementById("admin-inquiries-table");
+      inqBody.innerHTML = inquiries.length
+        ? inquiries
+            .map(i => `
+              <tr>
+                <td>${i.from}</td>
+                <td><strong>${i.subject}</strong></td>
+                <td>${i.message}</td>
+                <td>${i.date}</td>
+              </tr>
+            `)
+            .join("")
+        : `<tr><td colspan="4">No inquiries yet.</td></tr>`;
+    }
+
+    function assignRosterRole(encodedEmail) {
+      if (!isTreasurerUs(currentUser)) return;
+      const email = decodeURIComponent(encodedEmail).toLowerCase();
+      const sel = document.getElementById("assign-role-" + encodedEmail);
+      const targetUser = users.find(u => u.email.toLowerCase() === email);
+      if (!sel || !targetUser) return;
+
+      targetUser.assignedRole = sel.value;
+      targetUser.role = sel.value;
+      if (currentUser.email.toLowerCase() === targetUser.email.toLowerCase()) {
+        currentUser.assignedRole = sel.value;
+        currentUser.role = sel.value;
+      }
+      saveAll();
+      initApp();
+    }
+
+    function toggleProgressItem(id) {
+      if (!isTreasurerUs(currentUser)) return;
+      const item = siteProgress.find(i => i.id === id);
+      if (item) {
+        item.done = !item.done;
+        saveAll();
+        renderTreasurerPage();
+      }
+    }
+
+    function removeMember(encodedEmail) {
+      if (!isTreasurerUs(currentUser)) return;
+      const email = decodeURIComponent(encodedEmail).toLowerCase();
+      users = users.filter(u => u.email.toLowerCase() !== email);
+      savedLogins = savedLogins.filter(item => item.email.toLowerCase() !== email);
+      localStorage.setItem("osc_saved_logins", JSON.stringify(savedLogins));
+      saveAll();
+      renderTreasurerPage();
+      renderChats();
+    }
+
+    // =========================================================================
+    // CHAT, MEETINGS, NEWS, MINUTES & CONTACT
+    // =========================================================================
+    function renderChats() {
+      const groupBox = document.getElementById("group-chat-box");
+      groupBox.innerHTML = groupMessages.length
+        ? groupMessages.map(m => `<div class="msg"><div class="msg-meta">${m.sender}</div><div>${m.text}</div></div>`).join("")
+        : `<p style="color:var(--text-muted); font-size:0.86rem;">No group messages yet.</p>`;
+      groupBox.scrollTop = groupBox.scrollHeight;
+
+      const recipientSelect = document.getElementById("dm-recipient");
+      recipientSelect.innerHTML = getOrderedRoster()
+        .filter(u => u.email.toLowerCase() !== currentUser.email.toLowerCase())
+        .map(u => `<option value="${u.email}">${u.name} (${getRole(u)})</option>`)
+        .join("");
+
+      const myDms = dms.filter(
+        d => d.to.toLowerCase() === currentUser.email.toLowerCase() || d.from.toLowerCase() === currentUser.email.toLowerCase()
+      );
+      const dmBox = document.getElementById("dm-chat-box");
+      dmBox.innerHTML = myDms.length
+        ? myDms.map(d => {
+            const fromName = users.find(u => u.email.toLowerCase() === d.from.toLowerCase())?.name || d.from;
+            const toName = users.find(u => u.email.toLowerCase() === d.to.toLowerCase())?.name || d.to;
+            return `<div class="msg"><div class="msg-meta">${fromName} → ${toName}</div><div>${d.text}</div></div>`;
+          }).join("")
+        : `<p style="color:var(--text-muted); font-size:0.86rem;">No DMs yet.</p>`;
+    }
+
+    document.getElementById("group-chat-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("group-msg-input");
+      const text = input.value.trim();
+      if (!text) return;
+      groupMessages.push({ sender: currentUser.name, text });
+      input.value = "";
+      saveAll();
+      renderChats();
+    });
+
+    document.getElementById("dm-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const to = document.getElementById("dm-recipient").value;
+      const input = document.getElementById("dm-input");
+      const text = input.value.trim();
+      if (!to || !text) return;
+      dms.push({ from: currentUser.email, to, text });
+      input.value = "";
+      saveAll();
+      renderChats();
+    });
+
+    document.getElementById("meeting-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!canManageMeetingsAndNews(currentUser)) return;
+      const title = document.getElementById("meet-title").value.trim();
+      const link = document.getElementById("meet-link").value.trim();
+      if (!title || !link) return;
+      meetings.unshift({ title, link, by: `${currentUser.name} (${getRole(currentUser)})` });
+      e.target.reset();
+      saveAll();
+      renderMeetingsAndNews();
+    });
+
+    function clearMeetings() {
+      if (!canManageMeetingsAndNews(currentUser)) return;
+      meetings = [];
+      saveAll();
+      renderMeetingsAndNews();
+    }
+
+    document.getElementById("news-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!canManageMeetingsAndNews(currentUser)) return;
+      const title = document.getElementById("news-title").value.trim();
+      const body = document.getElementById("news-body").value.trim();
+      if (!title || !body) return;
+      newsPosts.unshift({ title, body, by: `${currentUser.name} (${getRole(currentUser)})` });
+      e.target.reset();
+      saveAll();
+      renderMeetingsAndNews();
+    });
+
+    function clearNews() {
+      if (!canManageMeetingsAndNews(currentUser)) return;
+      newsPosts = [];
+      saveAll();
+      renderMeetingsAndNews();
+    }
+
+    function renderMeetingsAndNews() {
+      document.getElementById("meetings-list").innerHTML = meetings.length
+        ? meetings.map(m => `<div class="msg"><div class="msg-meta">${m.title} • ${m.by}</div><a href="${m.link}" target="_blank" rel="noopener noreferrer">${m.link}</a></div>`).join("")
+        : `<p style="color:var(--text-muted); font-size:0.86rem;">No meetings posted.</p>`;
+
+      document.getElementById("news-list").innerHTML = newsPosts.length
+        ? newsPosts.map(n => `<div class="msg"><div class="msg-meta">${n.title} • ${n.by}</div><div>${n.body}</div></div>`).join("")
+        : `<p style="color:var(--text-muted); font-size:0.86rem;">No news posted.</p>`;
+    }
+
+    // Minutes: Posting & Recording strictly for Treasurer (Dorothy) & Secretary (John Opuka); others view saved minutes
+    let recognition = null;
+    let isRecording = false;
+    let restartTimer = null;
+
+    function setMicUi(active, labelText) {
+      document.getElementById("start-rec-btn").disabled = active;
+      document.getElementById("stop-rec-btn").disabled = !active;
+      const statusEl = document.getElementById("mic-status");
+      statusEl.textContent = labelText;
+      statusEl.style.color = active ? "#16a34a" : "#64748b";
+    }
+
+    function createSpeechRecognizer() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) return null;
+      const rec = new SpeechRec();
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.lang = "en-US";
+      rec.onresult = (event) => {
+        let finalChunk = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) {
+            finalChunk += event.results[i][0].transcript.trim() + " ";
+          }
+        }
+        if (finalChunk) {
+          const box = document.getElementById("minutes-text");
+          box.value = box.value + (box.value && !box.value.endsWith(" ") ? " " : "") + finalChunk;
+        }
+      };
+      rec.onerror = (event) => {
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+          isRecording = false;
+          setMicUi(false, "Mic blocked");
+        }
+      };
+      rec.onend = () => {
+        if (!isRecording) {
+          setMicUi(false, "Mic stopped");
+          return;
+        }
+        clearTimeout(restartTimer);
+        restartTimer = setTimeout(() => {
+          if (!isRecording) return;
+          try { rec.start(); } catch (_) {}
+        }, 250);
+      };
+      return rec;
+    }
+
+    function startRecording() {
+      if (!canPostOrRecordMinutes(currentUser)) return;
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        alert("Speech recognition not supported here; type or paste minutes.");
+        return;
+      }
+      isRecording = true;
+      if (!recognition) recognition = createSpeechRecognizer();
+      try { recognition.start(); } catch (_) {}
+      setMicUi(true, "Listening...");
+    }
+
+    function stopRecording() {
+      isRecording = false;
+      clearTimeout(restartTimer);
+      if (recognition) {
+        try { recognition.stop(); } catch (_) {}
+      }
+      setMicUi(false, "Mic stopped");
+    }
+
+    function handleMinutesFile(event) {
+      if (!canPostOrRecordMinutes(currentUser)) return;
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        pendingMinutesAttachment = {
+          name: file.name,
+          type: file.type || "file",
+          dataUrl: reader.result
+        };
+        document.getElementById("minutes-attached-file").textContent = `Attached: ${file.name}`;
+        if (file.type.startsWith("text/") || /\.(txt|md|csv)$/i.test(file.name)) {
+          const textReader = new FileReader();
+          textReader.onload = () => {
+            const box = document.getElementById("minutes-text");
+            box.value = (box.value ? box.value + "\n\n" : "") + textReader.result;
+          };
+          textReader.readAsText(file);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearMinutesText() {
+      if (!canPostOrRecordMinutes(currentUser)) return;
+      document.getElementById("minutes-text").value = "";
+      document.getElementById("minutes-paste-zone").innerHTML =
+        "<strong>Paste here</strong> (Ctrl+V text, notes, or copied content) or attach a PDF / Word / document below:";
+      document.getElementById("minutes-file-input").value = "";
+      document.getElementById("minutes-attached-file").textContent = "";
+      pendingMinutesAttachment = null;
+    }
+
+    function saveMinutes() {
+      if (!canPostOrRecordMinutes(currentUser)) return;
+      const box = document.getElementById("minutes-text");
+      const pastedText = document.getElementById("minutes-paste-zone").innerText.trim();
+      const cleanedPaste = pastedText.startsWith("Paste here (Ctrl+V text") ? "" : pastedText;
+      const combinedText = [box.value.trim(), cleanedPaste].filter(Boolean).join("\n\n");
+
+      if (!combinedText && !pendingMinutesAttachment) return;
+
+      minutesArchive.unshift({
+        id: Date.now(),
+        date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+        by: `${currentUser.name} (${getRole(currentUser)})`,
+        text: combinedText,
+        attachment: pendingMinutesAttachment
+      });
+
+      clearMinutesText();
+      saveAll();
+      renderMinutes();
+    }
+
+    function clearArchiveMinutes() {
+      if (!canPostOrRecordMinutes(currentUser)) return;
+      minutesArchive = [];
+      saveAll();
+      renderMinutes();
+    }
+
+    function renderMinutes() {
+      const list = document.getElementById("saved-minutes-list");
+      if (!minutesArchive.length) {
+        list.innerHTML = `<p style="color:var(--text-muted); font-size:0.86rem;">No posted or saved minutes yet.</p>`;
+        return;
+      }
+
+      list.innerHTML = minutesArchive
+        .map(min => {
+          const fileLink = min.attachment
+            ? `<div style="margin-top:0.4rem;"><a href="${min.attachment.dataUrl}" download="${min.attachment.name}">📎 Download ${min.attachment.name}</a></div>`
+            : "";
+          return `
+            <div class="msg">
+              <div class="msg-meta">${min.date} • ${min.by}</div>
+              <div>${(min.text || "").replace(/\n/g, "<br>")}</div>
+              ${fileLink}
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    document.getElementById("inquiry-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const subject = document.getElementById("inq-subject").value.trim();
+      const message = document.getElementById("inq-message").value.trim();
+      if (!subject || !message) return;
+
+      inquiries.unshift({
+        from: `${currentUser.name} (${currentUser.email})`,
+        subject,
+        message,
+        date: new Date().toLocaleString()
+      });
+      e.target.reset();
+      saveAll();
+      document.getElementById("inq-status").textContent = "Sent!";
+      if (isTreasurerUs(currentUser)) renderTreasurerPage();
+    });
+
+    renderSavedLoginChips();
+
+    if (currentUser) {
+      initApp();
+    }
+  </script>
+</body>
+</html>
