@@ -1116,6 +1116,10 @@ const SEED_VERSION = "v7_offline_amount_pending_roster_order";
     let siteProgress = JSON.parse(localStorage.getItem("osc_site_progress")) || DEFAULT_PROGRESS;
     let currentUser = JSON.parse(localStorage.getItem("osc_current_user")) || null;
     let savedLogins = JSON.parse(localStorage.getItem("osc_saved_logins")) || [];
+    window.users = users;
+    window.dms = dms;
+    window.currentUser = currentUser;
+
 
     let showAllMyPayments = false;
     let showAllWeeklyBoard = false;
