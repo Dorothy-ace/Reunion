@@ -1082,11 +1082,11 @@
       "Member": 5
     };
 
-    const SEED_VERSION = "v7_offline_amount_pending_roster_order";
+const SEED_VERSION = "v7_offline_amount_pending_roster_order";
     if (localStorage.getItem("osc_seed_version") !== SEED_VERSION) {
       localStorage.removeItem("osc_users");
       localStorage.removeItem("osc_payments");
-      localStorage.removeItem("osc_group_chat");
+      l    ocalStorage.removeItem("osc_group_chat");
       localStorage.removeItem("osc_dms");
       localStorage.removeItem("osc_meetings");
       localStorage.removeItem("osc_minutes");
@@ -2285,5 +2285,9 @@
       initApp();
     }
   </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-client.js"></script>
+<script src="supabase-bridge.js"></script>
+
 </body>
 </html>
