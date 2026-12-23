@@ -146,7 +146,7 @@
       if (password !== confirmPassword) return alert("Passwords do not match.");
       const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: name, phone } } });
       if (error) return showAuthError(error, "Sign up");
-      if (!data.user || !data.session) return alert("Check your email to confirm your account, then log in.");
+      if (!data.user || !data.session) return alert("Your account was created. Email confirmation is enabled in Supabase, so confirm the message once before logging in. To skip this, disable Confirm email in Supabase Authentication settings.");
       const { error: profileError } = await sb.from("profiles").upsert({
         id: data.user.id, full_name: name, email, phone, role: "Member", last_seen_at: new Date().toISOString()
       });
@@ -156,6 +156,36 @@
         if (typeof initApp === "function") initApp();
       } catch (syncError) { showAuthError(syncError, "Loading your account"); }
     }, true);
+
+    const googleButton = document.getElementById("google-login");
+    if (googleButton) googleButton.addEventListener("click", async () => {
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.href.split("#")[0] }
+      });
+      if (error) showAuthError(error, "Google login");
+    });
+
+    // Restore OAuth sessions and create the app profile on first Google login.
+    const { data: sessionData } = await sb.auth.getSession();
+    const activeUser = sessionData?.session?.user;
+    if (activeUser) {
+      const email = (activeUser.email || "").toLowerCase();
+      const meta = activeUser.user_metadata || {};
+      const { error: profileError } = await sb.from("profiles").upsert({
+        id: activeUser.id,
+        full_name: meta.full_name || meta.name || email,
+        email,
+        phone: meta.phone || "",
+        role: "Member",
+        last_seen_at: new Date().toISOString()
+      }, { onConflict: "id", ignoreDuplicates: true });
+      if (profileError) console.warn("Could not create profile after OAuth", profileError);
+      try {
+        await syncCloudState(activeUser.id, email);
+        if (typeof initApp === "function") initApp();
+      } catch (error) { showAuthError(error, "Loading your account"); }
+    }
 
     sb.channel("osc-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, async () => {
