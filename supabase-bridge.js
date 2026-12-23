@@ -94,7 +94,19 @@
       if (messagesError) console.warn("Could not load cloud messages", messagesError);
       if (msgRows) {
         window.dms.length = 0;
-        msgRows.forEach(m => window.dms.push({ id: m.id, fromId: m.sender_id, toId: m.recipient_id, text: m.body, time: new Date(m.created_at).toLocaleTimeString() }));
+        msgRows.forEach(m => {
+          const sender = window.users.find(u => u.id === m.sender_id);
+          const recipient = window.users.find(u => u.id === m.recipient_id);
+          window.dms.push({
+            id: m.id,
+            from: sender?.email || "",
+            to: recipient?.email || "",
+            fromId: m.sender_id,
+            toId: m.recipient_id,
+            text: m.body || "",
+            time: new Date(m.created_at).toLocaleTimeString()
+          });
+        });
       }
     }
     if (typeof saveAll === "function") saveAll();
@@ -210,11 +222,21 @@
 
     const googleButton = document.getElementById("google-login");
     if (googleButton) googleButton.addEventListener("click", async () => {
-      const { error } = await sb.auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo: window.location.href.split("#")[0] }
-      });
-      if (error) showAuthError(error, "Google login");
+      googleButton.disabled = true;
+      googleButton.textContent = "Opening Google…";
+      try {
+        const redirectTo = `${window.location.origin}${window.location.pathname}`;
+        const { error } = await sb.auth.signInWithOAuth({
+          provider: "google",
+          options: { redirectTo }
+        });
+        if (error) throw error;
+      } catch (error) {
+        const details = error?.message || "Unknown error";
+        showAuthError(new Error(`${details}. Check that Google is enabled in Supabase Auth and that ${window.location.origin} is listed in the allowed redirect URLs.`), "Google login");
+        googleButton.disabled = false;
+        googleButton.textContent = "Continue with Google";
+      }
     });
 
     // Restore OAuth sessions and create the app profile on first Google login.
