@@ -32,16 +32,18 @@
     const sb = await ensureSupabaseReady();
     if (!sb) throw new Error("Cloud authentication is not configured.");
 
+    const { data: authData } = await sb.auth.getUser();
+    const authUser = authData?.user;
     if (authUserId) {
       const { error: seenError } = await sb.from("profiles")
         .update({ last_seen_at: new Date().toISOString() }).eq("id", authUserId);
-      if (seenError) throw seenError;
+      if (seenError) console.warn("Could not update profile last-seen time", seenError);
     }
 
     const { data: profs, error: profileError } = await sb.from("profiles")
       .select("id, full_name, email, phone, role, assigned_role, last_seen_at")
       .order("last_seen_at", { ascending: false });
-    if (profileError) throw profileError;
+    if (profileError) console.warn("Could not load shared profiles; continuing with the signed-in account", profileError);
 
     if (Array.isArray(window.users)) {
       window.users.length = 0;
@@ -57,8 +59,29 @@
         savedPayment: { phone: p.phone || "", amount: "", tier: "100", week: "Week 1", paypalRef: "" }
       }));
 
-      const me = window.users.find(u => (u.email || "").toLowerCase() === (email || "").toLowerCase());
-      if (!me) throw new Error("Your login worked, but your profile is missing. Ask an administrator to check the profiles table and its access policies.");
+      let me = window.users.find(u => (u.email || "").toLowerCase() === (email || "").toLowerCase());
+      if (!me && authUser) {
+        const meta = authUser.user_metadata || {};
+        me = {
+          id: authUser.id,
+          name: meta.full_name || meta.name || email || authUser.email,
+          email: email || authUser.email,
+          phone: meta.phone || "",
+          role: "Member",
+          assignedRole: null,
+          lastLogin: new Date().toLocaleString(),
+          fines: 0,
+          savedPayment: { phone: meta.phone || "", amount: "", tier: "100", week: "Week 1", paypalRef: "" }
+        };
+        window.users.push(me);
+        // A schema/RLS problem should not strand a user after Supabase has authenticated them.
+        const { error: upsertError } = await sb.from("profiles").upsert({
+          id: authUser.id, full_name: me.name, email: me.email, phone: me.phone,
+          role: "Member", last_seen_at: new Date().toISOString()
+        }, { onConflict: "id" });
+        if (upsertError) console.error("Could not save profile row; user can still enter this session", upsertError);
+      }
+      if (!me) throw new Error("Authentication succeeded but Supabase did not return the signed-in account.");
       window.currentUser = me;
     }
 
@@ -146,7 +169,7 @@
       if (password !== confirmPassword) return alert("Passwords do not match.");
       const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: name, phone } } });
       if (error) return showAuthError(error, "Sign up");
-      if (!data.user || !data.session) return alert("Your account was created. Email confirmation is enabled in Supabase, so confirm the message once before logging in. To skip this, disable Confirm email in Supabase Authentication settings.");
+      if (!data.user || !data.session) return alert("Your account was created. Supabase email confirmation is enabled, so confirm the email once, or ask the project admin to disable Confirm email in Supabase Authentication settings.");
       const { error: profileError } = await sb.from("profiles").upsert({
         id: data.user.id, full_name: name, email, phone, role: "Member", last_seen_at: new Date().toISOString()
       });

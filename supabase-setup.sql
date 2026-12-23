@@ -12,6 +12,14 @@ create table if not exists public.profiles (
   last_seen_at timestamptz
 );
 
+-- Bring an already existing profiles table up to the same shape.
+alter table public.profiles add column if not exists full_name text;
+alter table public.profiles add column if not exists email text;
+alter table public.profiles add column if not exists phone text;
+alter table public.profiles add column if not exists role text default 'Member';
+alter table public.profiles add column if not exists assigned_role text;
+alter table public.profiles add column if not exists last_seen_at timestamptz;
+
 alter table public.profiles enable row level security;
 drop policy if exists "Authenticated users can read profiles" on public.profiles;
 create policy "Authenticated users can read profiles" on public.profiles
