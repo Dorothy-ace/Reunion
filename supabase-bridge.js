@@ -1,5 +1,6 @@
 (function () {
   const CDN_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+  let bridgeReady = false;
 
   function loadScript(src) {
     return new Promise((resolve, reject) => {
@@ -18,140 +19,161 @@
     if (!window.supabaseClient && typeof SUPABASE_URL !== "undefined") {
       window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     }
-    return window.supabaseClient;
+    return window.supabaseClient || null;
   }
 
-  async function syncCloudState(authUserId, email, password = "") {
+  function showAuthError(error, action) {
+    const message = (error && error.message) || "Please try again.";
+    console.error(`[Supabase] ${action} failed`, error);
+    alert(`${action} failed: ${message}`);
+  }
+
+  async function syncCloudState(authUserId, email) {
     const sb = await ensureSupabaseReady();
-    if (!sb) return;
+    if (!sb) throw new Error("Cloud authentication is not configured.");
 
     if (authUserId) {
-      await sb.from("profiles")
-        .update({ last_seen_at: new Date().toISOString() })
-        .eq("id", authUserId);
+      const { error: seenError } = await sb.from("profiles")
+        .update({ last_seen_at: new Date().toISOString() }).eq("id", authUserId);
+      if (seenError) throw seenError;
     }
 
-    const { data: profs } = await sb.from("profiles")
+    const { data: profs, error: profileError } = await sb.from("profiles")
       .select("id, full_name, email, phone, role, assigned_role, last_seen_at")
       .order("last_seen_at", { ascending: false });
+    if (profileError) throw profileError;
 
-    if (profs && Array.isArray(window.users)) {
+    if (Array.isArray(window.users)) {
       window.users.length = 0;
-      profs.forEach(p => {
-        window.users.push({
-          id: p.id,
-          name: p.full_name,
-          email: p.email,
-          phone: p.phone || "",
-          role: p.assigned_role || p.role || "Member",
-          assignedRole: p.assigned_role || null,
-          lastLogin: p.last_seen_at ? new Date(p.last_seen_at).toLocaleString() : "",
-          fines: 0,
-          savedPayment: { phone: p.phone || "", amount: "", tier: "100", week: "Week 1", paypalRef: "" }
-        });
-      });
+      (profs || []).forEach(p => window.users.push({
+        id: p.id,
+        name: p.full_name || p.email,
+        email: p.email,
+        phone: p.phone || "",
+        role: p.assigned_role || p.role || "Member",
+        assignedRole: p.assigned_role || null,
+        lastLogin: p.last_seen_at ? new Date(p.last_seen_at).toLocaleString() : "",
+        fines: 0,
+        savedPayment: { phone: p.phone || "", amount: "", tier: "100", week: "Week 1", paypalRef: "" }
+      }));
 
-      const me = window.users.find(u => u.email.toLowerCase() === (email || "").toLowerCase());
-      if (me) {
-        window.currentUser = me;
-        if (typeof saveLoginCredential === "function") {
-          saveLoginCredential(me.email, password, me.name);
-        }
-      }
+      const me = window.users.find(u => (u.email || "").toLowerCase() === (email || "").toLowerCase());
+      if (!me) throw new Error("Your login worked, but your profile is missing. Ask an administrator to check the profiles table and its access policies.");
+      window.currentUser = me;
     }
 
     if (authUserId && Array.isArray(window.dms)) {
-      const { data: msgRows } = await sb.from("messages")
+      const { data: msgRows, error: messagesError } = await sb.from("messages")
         .select("id, sender_id, recipient_id, body, created_at")
         .or(`sender_id.eq.${authUserId},recipient_id.eq.${authUserId}`)
         .order("created_at", { ascending: true });
-
+      if (messagesError) console.warn("Could not load cloud messages", messagesError);
       if (msgRows) {
         window.dms.length = 0;
-        msgRows.forEach(m => {
-          window.dms.push({
-            id: m.id,
-            fromId: m.sender_id,
-            toId: m.recipient_id,
-            text: m.body,
-            time: new Date(m.created_at).toLocaleTimeString()
-          });
-        });
+        msgRows.forEach(m => window.dms.push({ id: m.id, fromId: m.sender_id, toId: m.recipient_id, text: m.body, time: new Date(m.created_at).toLocaleTimeString() }));
       }
     }
-
     if (typeof saveAll === "function") saveAll();
   }
 
-  window.addEventListener("DOMContentLoaded", async () => {
+  async function saveProfileChanges(user) {
+    const sb = await ensureSupabaseReady();
+    if (!sb || !user || !user.id) return;
+    const { error } = await sb.from("profiles").update({
+      assigned_role: user.assignedRole || null,
+      role: user.role || "Member"
+    }).eq("id", user.id);
+    if (error) throw error;
+  }
+
+  async function saveProgress(items) {
     const sb = await ensureSupabaseReady();
     if (!sb) return;
+    const { error } = await sb.from("site_progress").upsert(items.map(item => ({
+      id: item.id, label: item.label, done: !!item.done, updated_at: new Date().toISOString()
+    })), { onConflict: "id" });
+    if (error) throw error;
+  }
 
-    // Intercept login & signup forms in capture phase so local-only handlers don't block cloud auth
-    const loginForm = document.getElementById("login-form");
-    if (loginForm) {
-      loginForm.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        const email = document.getElementById("login-email").value.trim().toLowerCase();
-        const pass = document.getElementById("login-pass").value;
-        const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
-        if (error) return alert(error.message);
-        await syncCloudState(data.user.id, email, pass);
-        if (typeof initApp === "function") initApp();
-      }, true);
+  async function loadProgress() {
+    const sb = await ensureSupabaseReady();
+    if (!sb) return;
+    const { data, error } = await sb.from("site_progress").select("id, label, done");
+    if (error) {
+      // Keep the browser defaults available when the shared progress table is not set up yet.
+      if (error.code !== "42P01") console.warn("Could not load shared site progress", error);
+      return;
     }
+    if (data && data.length && Array.isArray(window.siteProgress)) {
+      window.siteProgress.splice(0, window.siteProgress.length, ...data);
+      if (typeof saveAll === "function") saveAll();
+    }
+  }
+
+  window.saveCloudProfileChanges = saveProfileChanges;
+  window.saveCloudProgress = saveProgress;
+  window.loadCloudProgress = loadProgress;
+
+  window.addEventListener("DOMContentLoaded", async () => {
+    let sb;
+    try { sb = await ensureSupabaseReady(); }
+    catch (error) { console.error("[Supabase] Could not load client", error); return; }
+    if (!sb || bridgeReady) return;
+    bridgeReady = true;
+    try { await loadProgress(); } catch (error) { console.warn("Could not load shared progress", error); }
+
+    const loginForm = document.getElementById("login-form");
+    if (loginForm) loginForm.addEventListener("submit", async e => {
+      e.preventDefault(); e.stopImmediatePropagation();
+      const email = document.getElementById("login-email").value.trim().toLowerCase();
+      const password = document.getElementById("login-pass").value;
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return showAuthError(error, "Login");
+      try {
+        await syncCloudState(data.user.id, email);
+        if (typeof initApp === "function") initApp();
+      } catch (syncError) { showAuthError(syncError, "Loading your account"); }
+    }, true);
 
     const signupForm = document.getElementById("signup-form");
-    if (signupForm) {
-      signupForm.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        const name = document.getElementById("signup-name").value.trim();
-        const email = document.getElementById("signup-email").value.trim().toLowerCase();
-        const phone = document.getElementById("signup-phone").value.trim();
-        const pass = document.getElementById("signup-pass").value;
-        const confirmPass = document.getElementById("signup-confirm-pass").value;
-        if (pass !== confirmPass) return alert("Passwords do not match.");
+    if (signupForm) signupForm.addEventListener("submit", async e => {
+      e.preventDefault(); e.stopImmediatePropagation();
+      const name = document.getElementById("signup-name").value.trim();
+      const email = document.getElementById("signup-email").value.trim().toLowerCase();
+      const phone = document.getElementById("signup-phone").value.trim();
+      const password = document.getElementById("signup-pass").value;
+      const confirmPassword = document.getElementById("signup-confirm-pass").value;
+      if (password !== confirmPassword) return alert("Passwords do not match.");
+      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: name, phone } } });
+      if (error) return showAuthError(error, "Sign up");
+      if (!data.user || !data.session) return alert("Check your email to confirm your account, then log in.");
+      const { error: profileError } = await sb.from("profiles").upsert({
+        id: data.user.id, full_name: name, email, phone, role: "Member", last_seen_at: new Date().toISOString()
+      });
+      if (profileError) return showAuthError(profileError, "Creating your profile");
+      try {
+        await syncCloudState(data.user.id, email);
+        if (typeof initApp === "function") initApp();
+      } catch (syncError) { showAuthError(syncError, "Loading your account"); }
+    }, true);
 
-        const { data, error } = await sb.auth.signUp({
-          email,
-          password: pass,
-          options: { data: { full_name: name, phone } }
-        });
-        if (error) return alert(error.message);
-        if (data.user) {
-          await sb.from("profiles").upsert({
-            id: data.user.id,
-            full_name: name,
-            email,
-            phone,
-            role: "Member",
-            last_seen_at: new Date().toISOString()
-          });
-          await syncCloudState(data.user.id, email, pass);
-          if (typeof initApp === "function") initApp();
-        } else {
-          alert("Check your email to confirm your account, then log in.");
-        }
-      }, true);
-    }
-
-    // Subscribe to live member & DM updates
     sb.channel("osc-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, async () => {
         const { data: { user } } = await sb.auth.getUser();
-        await syncCloudState(user?.id, window.currentUser?.email);
+        if (!user) return;
+        try { await syncCloudState(user.id, window.currentUser?.email); } catch (error) { console.warn("Profile refresh failed", error); }
         if (typeof renderChats === "function") renderChats();
-        if (typeof isTreasurerUs === "function" && isTreasurerUs(window.currentUser) && typeof renderTreasurerPage === "function") {
-          renderTreasurerPage();
-        }
+        if (typeof isTreasurerUs === "function" && isTreasurerUs(window.currentUser) && typeof renderTreasurerPage === "function") renderTreasurerPage();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "site_progress" }, async () => {
+        if (typeof loadCloudProgress === "function") await loadCloudProgress();
+        if (typeof renderTreasurerPage === "function") renderTreasurerPage();
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, async () => {
         const { data: { user } } = await sb.auth.getUser();
-        await syncCloudState(user?.id, window.currentUser?.email);
+        if (!user) return;
+        try { await syncCloudState(user.id, window.currentUser?.email); } catch (error) { console.warn("Message refresh failed", error); }
         if (typeof renderChats === "function") renderChats();
-      })
-      .subscribe();
+      }).subscribe();
   });
 })();

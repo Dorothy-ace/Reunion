@@ -1086,7 +1086,7 @@ const SEED_VERSION = "v7_offline_amount_pending_roster_order";
     if (localStorage.getItem("osc_seed_version") !== SEED_VERSION) {
       localStorage.removeItem("osc_users");
       localStorage.removeItem("osc_payments");
-      l    ocalStorage.removeItem("osc_group_chat");
+      localStorage.removeItem("osc_group_chat");
       localStorage.removeItem("osc_dms");
       localStorage.removeItem("osc_meetings");
       localStorage.removeItem("osc_minutes");
@@ -1116,7 +1116,8 @@ const SEED_VERSION = "v7_offline_amount_pending_roster_order";
     let siteProgress = JSON.parse(localStorage.getItem("osc_site_progress")) || DEFAULT_PROGRESS;
     let currentUser = JSON.parse(localStorage.getItem("osc_current_user")) || null;
     let savedLogins = JSON.parse(localStorage.getItem("osc_saved_logins")) || [];
-    window.users = users;
+     window.users = users;
+    window.siteProgress = siteProgress;
     window.dms = dms;
     window.currentUser = currentUser;
 
@@ -1980,6 +1981,9 @@ const SEED_VERSION = "v7_offline_amount_pending_roster_order";
         currentUser.role = sel.value;
       }
       saveAll();
+      if (typeof window.saveCloudProfileChanges === "function") {
+        window.saveCloudProfileChanges(targetUser).catch(error => alert(`Role update failed: ${error.message}`));
+      }
       initApp();
     }
 
@@ -1990,6 +1994,9 @@ const SEED_VERSION = "v7_offline_amount_pending_roster_order";
         item.done = !item.done;
         saveAll();
         renderTreasurerPage();
+        if (typeof window.saveCloudProgress === "function") {
+          window.saveCloudProgress(siteProgress).catch(error => alert(`Progress update failed: ${error.message}`));
+        }
       }
     }
 
