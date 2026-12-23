@@ -1162,7 +1162,7 @@ const SEED_VERSION = "v7_offline_amount_pending_roster_order";
       if (!box || !chipsWrap) return;
 
       const validSaved = savedLogins.filter(item =>
-        users.some(u => u.email.toLowerCase() === item.email.toLowerCase())
+        users.some(u => (u.email || "").toLowerCase() === (item.email || "").toLowerCase())
       );
 
       if (!validSaved.length) {
@@ -1192,7 +1192,7 @@ const SEED_VERSION = "v7_offline_amount_pending_roster_order";
     function quickLoginWithSaved(encodedEmail) {
       const email = decodeURIComponent(encodedEmail).toLowerCase();
       const saved = savedLogins.find(item => item.email === email);
-      const user = users.find(u => u.email.toLowerCase() === email);
+      const user = users.find(u => (u.email || "").toLowerCase() === email);
       if (!user) return;
 
       document.getElementById("login-email").value = user.email;
@@ -1340,7 +1340,7 @@ const SEED_VERSION = "v7_offline_amount_pending_roster_order";
       e.preventDefault();
       const email = document.getElementById("login-email").value.trim().toLowerCase();
       const pass = document.getElementById("login-pass").value;
-      const user = users.find(u => u.email.toLowerCase() === email);
+      const user = users.find(u => (u.email || "").toLowerCase() === email);
       if (!user) {
         alert("Account not found. Please Sign Up.");
         return;
@@ -1376,7 +1376,7 @@ const SEED_VERSION = "v7_offline_amount_pending_roster_order";
         return;
       }
 
-      if (users.some(u => u.email.toLowerCase() === email)) {
+      if (users.some(u => (u.email || "").toLowerCase() === email)) {
         alert("Email already registered. Please Login.");
         return;
       }
@@ -1808,7 +1808,7 @@ const SEED_VERSION = "v7_offline_amount_pending_roster_order";
       const orderedUsers = getOrderedRoster();
       const rows = orderedUsers.map(u => {
         const userApproved = payments
-          .filter(p => p.status === "Approved" && p.email.toLowerCase() === u.email.toLowerCase())
+          .filter(p => p.status === "Approved" && (p.email || "").toLowerCase() === (u.email || "").toLowerCase())
           .reduce((sum, p) => sum + Number(p.amount), 0);
         return {
           name: u.name,
@@ -1930,7 +1930,7 @@ const SEED_VERSION = "v7_offline_amount_pending_roster_order";
             .map((u, idx) => {
               const encoded = encodeURIComponent(u.email);
               const role = getRole(u);
-              const isSelf = u.email.toLowerCase() === currentUser.email.toLowerCase();
+              const isSelf = (u.email || "").toLowerCase() === (currentUser.email || "").toLowerCase();
               return `
                 <tr>
                   <td><strong>${idx + 1}.</strong> ${u.name}</td>
@@ -1977,12 +1977,12 @@ const SEED_VERSION = "v7_offline_amount_pending_roster_order";
       if (!isTreasurerUs(currentUser)) return;
       const email = decodeURIComponent(encodedEmail).toLowerCase();
       const sel = document.getElementById("assign-role-" + encodedEmail);
-      const targetUser = users.find(u => u.email.toLowerCase() === email);
+      const targetUser = users.find(u => (u.email || "").toLowerCase() === email);
       if (!sel || !targetUser) return;
 
       targetUser.assignedRole = sel.value;
       targetUser.role = sel.value;
-      if (currentUser.email.toLowerCase() === targetUser.email.toLowerCase()) {
+      if ((currentUser.email || "").toLowerCase() === (targetUser.email || "").toLowerCase()) {
         currentUser.assignedRole = sel.value;
         currentUser.role = sel.value;
       }
@@ -2009,8 +2009,8 @@ const SEED_VERSION = "v7_offline_amount_pending_roster_order";
     function removeMember(encodedEmail) {
       if (!isTreasurerUs(currentUser)) return;
       const email = decodeURIComponent(encodedEmail).toLowerCase();
-      users = users.filter(u => u.email.toLowerCase() !== email);
-      savedLogins = savedLogins.filter(item => item.email.toLowerCase() !== email);
+      users = users.filter(u => (u.email || "").toLowerCase() !== email);
+      savedLogins = savedLogins.filter(item => (item.email || "").toLowerCase() !== email);
       localStorage.setItem("osc_saved_logins", JSON.stringify(savedLogins));
       saveAll();
       renderTreasurerPage();
@@ -2029,18 +2029,20 @@ const SEED_VERSION = "v7_offline_amount_pending_roster_order";
 
       const recipientSelect = document.getElementById("dm-recipient");
       recipientSelect.innerHTML = getOrderedRoster()
-        .filter(u => u.email.toLowerCase() !== currentUser.email.toLowerCase())
+        .filter(u => (u.email || "").toLowerCase() !== (currentUser.email || "").toLowerCase())
         .map(u => `<option value="${u.email}">${u.name} (${getRole(u)})</option>`)
         .join("");
 
       const myDms = dms.filter(
-        d => d.to.toLowerCase() === currentUser.email.toLowerCase() || d.from.toLowerCase() === currentUser.email.toLowerCase()
+        d => (d.to || "").toLowerCase() === (currentUser.email || "").toLowerCase() || (d.from || "").toLowerCase() === (currentUser.email || "").toLowerCase()
       );
       const dmBox = document.getElementById("dm-chat-box");
       dmBox.innerHTML = myDms.length
         ? myDms.map(d => {
-            const fromName = users.find(u => u.email.toLowerCase() === d.from.toLowerCase())?.name || d.from;
-            const toName = users.find(u => u.email.toLowerCase() === d.to.toLowerCase())?.name || d.to;
+            const fromEmail = (d.from || "").toLowerCase();
+            const toEmail = (d.to || "").toLowerCase();
+            const fromName = users.find(u => (u.email || "").toLowerCase() === fromEmail)?.name || d.from || "Unknown member";
+            const toName = users.find(u => (u.email || "").toLowerCase() === toEmail)?.name || d.to || "Unknown member";
             return `<div class="msg"><div class="msg-meta">${fromName} → ${toName}</div><div>${d.text}</div></div>`;
           }).join("")
         : `<p style="color:var(--text-muted); font-size:0.86rem;">No DMs yet.</p>`;

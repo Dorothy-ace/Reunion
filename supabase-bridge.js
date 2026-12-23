@@ -49,8 +49,8 @@
       window.users.length = 0;
       (profs || []).forEach(p => window.users.push({
         id: p.id,
-        name: p.full_name || p.email,
-        email: p.email,
+        name: p.full_name || p.email || "Member",
+        email: (p.email || "").trim(),
         phone: p.phone || "",
         role: p.assigned_role || p.role || "Member",
         assignedRole: p.assigned_role || null,
@@ -186,8 +186,17 @@
         const { data, error } = await sb.auth.signInWithPassword({ email, password });
         if (error) throw error;
         await syncCloudState(data.user.id, email);
+      } catch (loginError) {
+        showAuthError(loginError, "Login");
+        if (button) { button.disabled = false; button.textContent = "Login"; }
+        return;
+      }
+      try {
         if (typeof initApp === "function") initApp();
-      } catch (loginError) { showAuthError(loginError, "Login"); }
+      } catch (pageError) {
+        console.error("[App] Login succeeded but page rendering failed", pageError);
+        showAuthError(pageError, "Opening the page");
+      }
       finally { if (button) { button.disabled = false; button.textContent = "Login"; } }
     }, true);
 
