@@ -157,22 +157,25 @@
   window.addEventListener("DOMContentLoaded", async () => {
     let sb;
     try { sb = await ensureSupabaseReady(); }
-    catch (error) { console.error("[Supabase] Could not load client", error); return; }
-    if (!sb || bridgeReady) return;
+    catch (error) { console.error("[Supabase] Could not load client", error); alert("Login is unavailable because the Supabase client could not load. Check your internet connection and redeploy the site."); return; }
+    if (!sb) { alert("Login is unavailable because the Supabase client is not configured. Check supabase-client.js and redeploy the site."); return; }
+    if (bridgeReady) return;
     bridgeReady = true;
-    try { await loadProgress(); } catch (error) { console.warn("Could not load shared progress", error); }
 
     const loginForm = document.getElementById("login-form");
     if (loginForm) loginForm.addEventListener("submit", async e => {
       e.preventDefault(); e.stopImmediatePropagation();
       const email = document.getElementById("login-email").value.trim().toLowerCase();
       const password = document.getElementById("login-pass").value;
-      const { data, error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) return showAuthError(error, "Login");
+      const button = loginForm.querySelector('button[type="submit"]');
+      if (button) { button.disabled = true; button.textContent = "Logging in…"; }
       try {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
         await syncCloudState(data.user.id, email);
         if (typeof initApp === "function") initApp();
-      } catch (syncError) { showAuthError(syncError, "Loading your account"); }
+      } catch (loginError) { showAuthError(loginError, "Login"); }
+      finally { if (button) { button.disabled = false; button.textContent = "Login"; } }
     }, true);
 
     const signupForm = document.getElementById("signup-form");
@@ -184,15 +187,25 @@
       const password = document.getElementById("signup-pass").value;
       const confirmPassword = document.getElementById("signup-confirm-pass").value;
       if (password !== confirmPassword) return alert("Passwords do not match.");
-      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: name, phone } } });
-      if (error) return showAuthError(error, "Sign up");
-      if (!data.user || !data.session) return alert("Your account was created. Supabase email confirmation is enabled, so confirm the email once, or ask the project admin to disable Confirm email in Supabase Authentication settings.");
+      const button = signupForm.querySelector('button[type="submit"]');
+      if (button) { button.disabled = true; button.textContent = "Creating account…"; }
       try {
+        const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: name, phone } } });
+        if (error) throw error;
+        if (!data.user || !data.session) {
+          alert("Your account was created. Supabase email confirmation is enabled, so confirm the email once, or ask the project admin to disable Confirm email in Supabase Authentication settings.");
+          return;
+        }
         await persistProfile(sb, data.user, { name, email, phone });
         await syncCloudState(data.user.id, email);
         if (typeof initApp === "function") initApp();
-      } catch (syncError) { showAuthError(syncError, "Loading your account"); }
+      } catch (signupError) { showAuthError(signupError, "Sign up"); }
+      finally { if (button) { button.disabled = false; button.textContent = "Sign Up"; } }
     }, true);
+
+    // Load shared progress after auth handlers are live; a slow/missing table must
+    // never delay login or let the local-only form handler take over.
+    loadProgress().catch(error => console.warn("Could not load shared progress", error));
 
     const googleButton = document.getElementById("google-login");
     if (googleButton) googleButton.addEventListener("click", async () => {
