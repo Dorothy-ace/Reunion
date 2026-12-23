@@ -1121,6 +1121,11 @@ const SEED_VERSION = "v7_offline_amount_pending_roster_order";
     window.siteProgress = siteProgress;
     window.dms = dms;
     window.currentUser = currentUser;
+    window.setAuthenticatedUser = function (user) {
+      currentUser = user;
+      window.currentUser = user;
+      saveAll();
+    };
 
 
     let showAllMyPayments = false;

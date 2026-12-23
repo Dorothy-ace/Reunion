@@ -82,7 +82,8 @@
         if (upsertError) console.error("Could not save profile row; user can still enter this session", upsertError);
       }
       if (!me) throw new Error("Authentication succeeded but Supabase did not return the signed-in account.");
-      window.currentUser = me;
+      if (typeof window.setAuthenticatedUser === "function") window.setAuthenticatedUser(me);
+      else window.currentUser = me;
     }
 
     if (authUserId && Array.isArray(window.dms)) {
