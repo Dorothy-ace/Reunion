@@ -21,6 +21,8 @@ alter table public.profiles add column if not exists assigned_role text;
 alter table public.profiles add column if not exists last_seen_at timestamptz;
 
 alter table public.profiles enable row level security;
+grant select, insert, update on public.profiles to authenticated;
+revoke all on public.profiles from anon;
 drop policy if exists "Authenticated users can read profiles" on public.profiles;
 create policy "Authenticated users can read profiles" on public.profiles
   for select to authenticated using (true);
@@ -40,6 +42,8 @@ create table if not exists public.site_progress (
 );
 
 alter table public.site_progress enable row level security;
+grant select, insert, update, delete on public.site_progress to authenticated;
+revoke all on public.site_progress from anon;
 drop policy if exists "Authenticated users can read site progress" on public.site_progress;
 create policy "Authenticated users can read site progress" on public.site_progress
   for select to authenticated using (true);

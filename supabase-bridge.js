@@ -99,6 +99,23 @@
     if (typeof saveAll === "function") saveAll();
   }
 
+  async function persistProfile(sb, user, details = {}) {
+    const email = (details.email || user?.email || "").trim().toLowerCase();
+    if (!user?.id || !email) throw new Error("Supabase did not return an account ID and email.");
+    const meta = user.user_metadata || {};
+    const profile = {
+      id: user.id,
+      full_name: (details.name || meta.full_name || meta.name || email).trim(),
+      email,
+      phone: details.phone || meta.phone || "",
+      role: "Member",
+      last_seen_at: new Date().toISOString()
+    };
+    const { error } = await sb.from("profiles").upsert(profile, { onConflict: "id" });
+    if (error) throw error;
+    return profile;
+  }
+
   async function saveProfileChanges(user) {
     const sb = await ensureSupabaseReady();
     if (!sb || !user || !user.id) return;
@@ -170,11 +187,8 @@
       const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: name, phone } } });
       if (error) return showAuthError(error, "Sign up");
       if (!data.user || !data.session) return alert("Your account was created. Supabase email confirmation is enabled, so confirm the email once, or ask the project admin to disable Confirm email in Supabase Authentication settings.");
-      const { error: profileError } = await sb.from("profiles").upsert({
-        id: data.user.id, full_name: name, email, phone, role: "Member", last_seen_at: new Date().toISOString()
-      });
-      if (profileError) return showAuthError(profileError, "Creating your profile");
       try {
+        await persistProfile(sb, data.user, { name, email, phone });
         await syncCloudState(data.user.id, email);
         if (typeof initApp === "function") initApp();
       } catch (syncError) { showAuthError(syncError, "Loading your account"); }
@@ -194,17 +208,8 @@
     const activeUser = sessionData?.session?.user;
     if (activeUser) {
       const email = (activeUser.email || "").toLowerCase();
-      const meta = activeUser.user_metadata || {};
-      const { error: profileError } = await sb.from("profiles").upsert({
-        id: activeUser.id,
-        full_name: meta.full_name || meta.name || email,
-        email,
-        phone: meta.phone || "",
-        role: "Member",
-        last_seen_at: new Date().toISOString()
-      }, { onConflict: "id", ignoreDuplicates: true });
-      if (profileError) console.warn("Could not create profile after OAuth", profileError);
       try {
+        await persistProfile(sb, activeUser);
         await syncCloudState(activeUser.id, email);
         if (typeof initApp === "function") initApp();
       } catch (error) { showAuthError(error, "Loading your account"); }
